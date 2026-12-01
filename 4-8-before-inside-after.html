@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.8 Before, Inside, After</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .goals button { padding: 6px 12px; margin: 0 6px 6px 0; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .goals button.on { background: #0b3d91; color: #ffffff; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 4px; }
+  .left { flex: 1 1 340px; }
+  .right { flex: 1 1 230px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { display: flex; align-items: center; padding: 2px 8px 2px 12px; min-height: 28px; }
+  .line .txt { white-space: pre; flex: 1; }
+  .line.loop { color: #f2c46d; }
+  .line button { border: 0; border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 700; cursor: pointer; background: #2f6f9f; color: #ffffff; }
+  .where { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; color: #9fb3c8; margin-right: 8px; }
+  .out { background: #12263a; color: #ffffff; border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 15px; min-height: 90px; }
+  .out .err { color: #ff8a73; }
+  .lbl { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .msg { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Before, Inside, After</h1>
+  <p class="sub">Move each line in or out of the loop. Where a line sits decides how many times it runs. Pick a goal, then make the output match.</p>
+  <div class="goals"><button id="g1" class="on">Goal 1: running total 5, 10, 15</button><button id="g2">Goal 2: only the final total 15</button></div>
+  <div class="row">
+    <div class="left"><div class="code" id="code"></div></div>
+    <div class="right"><div class="lbl">Output</div><div class="out" id="out"></div><div class="msg" id="msg"></div></div>
+  </div>
+</div>
+<script>
+  // each movable line: where = 'before' | 'inside' | 'after'
+  var L = [
+    { id: 'reset', text: 'total = 0', where: 'inside', opts: ['before', 'inside'] },
+    { id: 'add', text: 'total = total + 5', where: 'after', opts: ['inside', 'after'] },
+    { id: 'show', text: 'print(total)', where: 'after', opts: ['inside', 'after'] }
+  ];
+  var goal = 1;
+  var goals = { 1: ['5', '10', '15'], 2: ['15'] };
+
+  function simulate() {
+    var total, out = [];
+    function exec(line) {
+      if (line.id === 'reset') total = 0;
+      else if (line.id === 'add') { if (total === undefined) throw 'NameError: name \'total\' is not defined'; total = total + 5; }
+      else if (line.id === 'show') { if (total === undefined) throw 'NameError: name \'total\' is not defined'; out.push(String(total)); }
+    }
+    try {
+      for (var a = 0; a < L.length; a++) if (L[a].where === 'before') exec(L[a]);
+      for (var p = 0; p < 3; p++) for (var b = 0; b < L.length; b++) if (L[b].where === 'inside') exec(L[b]);
+      for (var c = 0; c < L.length; c++) if (L[c].where === 'after') exec(L[c]);
+      return { out: out };
+    } catch (e) { return { out: out, err: e }; }
+  }
+  function render() {
+    var h = '', groups = ['before', 'inside', 'after'];
+    for (var g = 0; g < groups.length; g++) {
+      if (groups[g] === 'inside') h += '<div class="line loop"><span class="txt">for i in range(3):</span></div>';
+      for (var k = 0; k < L.length; k++) {
+        if (L[k].where !== groups[g]) continue;
+        var other = L[k].opts[0] === L[k].where ? L[k].opts[1] : L[k].opts[0];
+        var lab = other === 'inside' ? 'move inside &#9654;' : (other === 'before' ? '&#9664; move before' : '&#9664; move after');
+        h += '<div class="line"><span class="txt">' + (L[k].where === 'inside' ? '    ' : '') + L[k].text + '</span><span class="where">' + L[k].where + '</span><button data-k="' + k + '">' + lab + '</button></div>';
+      }
+    }
+    document.getElementById('code').innerHTML = h;
+    var bs = document.querySelectorAll('.line button');
+    for (var b = 0; b < bs.length; b++) bs[b].addEventListener('click', function () {
+      var ln = L[parseInt(this.getAttribute('data-k'), 10)];
+      ln.where = ln.opts[0] === ln.where ? ln.opts[1] : ln.opts[0]; render();
+    });
+    var r = simulate();
+    document.getElementById('out').innerHTML = (r.out.length ? r.out.join('<br>') : '') + (r.err ? (r.out.length ? '<br>' : '') + '<span class="err">' + r.err + '</span>' : (r.out.length ? '' : '<span style="color:#7f93a8">(nothing)</span>'));
+    var want = goals[goal], ok = !r.err && r.out.join(',') === want.join(','), msg = document.getElementById('msg');
+    if (ok) { msg.className = 'msg good'; msg.textContent = goal === 1 ? 'Goal 1 done! The print is inside, so it runs every pass. Now try Goal 2.' : 'Goal 2 done! The print is after the loop, so it runs once.'; }
+    else { msg.className = 'msg'; msg.textContent = r.err ? 'NameError: total is used before it has a value. Which line should run once, before the loop?' : 'Not yet. Ask of each line: once before, every pass, or once after?'; }
+  }
+  function setGoal(n) { goal = n; document.getElementById('g1').className = n === 1 ? 'on' : ''; document.getElementById('g2').className = n === 2 ? 'on' : ''; render(); }
+  document.getElementById('g1').addEventListener('click', function () { setGoal(1); });
+  document.getElementById('g2').addEventListener('click', function () { setGoal(2); });
+  render();
+</script>
+</body>
+</html>

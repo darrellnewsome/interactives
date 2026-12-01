@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.8 Fix the Practice Tracker</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 330px; }
+  .right { flex: 1 1 250px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 24px; }
+  .line .n { color: #7f93a8; display: inline-block; width: 22px; }
+  .fixes { margin-top: 10px; background: #f0f7ff; border: 2px solid #0b3d91; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .fixes div { margin: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  select { font-size: 13px; padding: 3px; border: 1px solid #0b3d91; border-radius: 5px; }
+  .lbl { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .out { background: #12263a; color: #ffffff; border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 14px; min-height: 120px; }
+  .goal { font-size: 13px; margin: 8px 0; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fix the Practice Tracker</h1>
+  <p class="sub">Goal: start at 0, add 10 minutes <strong>5 times</strong>, and print the total <strong>once</strong> at the end. This program has 3 bugs. Use the switches to fix them.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="fixes">
+        <strong>Fix switches</strong>
+        <div><span>Loop count</span><select id="fN"><option value="4">range(4) (as written)</option><option value="5">range(5)</option></select></div>
+        <div><span>minutes = 0</span><select id="fReset"><option value="inside">inside the loop (as written)</option><option value="before">before the loop</option></select></div>
+        <div><span>print line</span><select id="fPrint"><option value="inside">inside the loop (as written)</option><option value="after">after the loop</option></select></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="lbl">Output</div>
+      <div class="out" id="out"></div>
+      <div class="goal">Should print: <code>Total minutes: 50</code> (one time)</div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var fN = document.getElementById('fN'), fR = document.getElementById('fReset'), fP = document.getElementById('fPrint');
+  function render() {
+    var n = parseInt(fN.value, 10), lines = [];
+    if (fR.value === 'before') lines.push('minutes = 0');
+    lines.push('for i in range(' + n + '):');
+    if (fR.value === 'inside') lines.push('    minutes = 0');
+    lines.push('    minutes = minutes + 10');
+    lines.push((fP.value === 'inside' ? '    ' : '') + 'print("Total minutes:", minutes)');
+    var h = '';
+    for (var k = 0; k < lines.length; k++) h += '<div class="line"><span class="n">' + (k + 1) + '</span>' + lines[k].replace(/</g, '&lt;') + '</div>';
+    document.getElementById('code').innerHTML = h;
+
+    var minutes = fR.value === 'before' ? 0 : undefined, out = [];
+    for (var p = 0; p < n; p++) {
+      if (fR.value === 'inside') minutes = 0;
+      minutes = minutes + 10;
+      if (fP.value === 'inside') out.push('Total minutes: ' + minutes);
+    }
+    if (fP.value === 'after') out.push('Total minutes: ' + minutes);
+    document.getElementById('out').innerHTML = out.join('<br>');
+
+    var fixed = (n === 5 ? 1 : 0) + (fR.value === 'before' ? 1 : 0) + (fP.value === 'after' ? 1 : 0);
+    var ok = out.length === 1 && out[0] === 'Total minutes: 50', msg = document.getElementById('msg');
+    if (ok) { msg.className = 'msg good'; msg.textContent = 'Fixed! 5 passes, the total starts once before the loop, and it prints once after.'; }
+    else {
+      msg.className = 'msg';
+      var hint = out.length > 1 ? 'It prints ' + out.length + ' times. Should the print run every pass?' :
+        (minutes === 10 ? 'The total never gets past 10. What happens to minutes at the start of every pass?' : 'The total is ' + minutes + ', not 50. How many times should the loop run?');
+      msg.textContent = fixed + ' of 3 bugs fixed. ' + hint;
+    }
+  }
+  fN.addEventListener('change', render); fR.addEventListener('change', render); fP.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>
