@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.9 Range Translator</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .card { flex: 1 1 260px; border: 2px solid #c5d0db; border-radius: 8px; padding: 9px 11px; background: #f7f9fb; }
+  .card.right { border-color: #1e9e62; background: #e8f6ee; }
+  .card.wrong { border-color: #d64933; background: #fbe9e5; }
+  .q { font-family: Consolas, "Courier New", monospace; font-weight: 700; font-size: 15px; background: #12263a; color: #ffffff; border-radius: 6px; padding: 5px 9px; display: inline-block; }
+  .opts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .opts button { padding: 5px 9px; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 12px; font-weight: 700; cursor: pointer; font-family: Consolas, monospace; font-size: 13px; }
+  .opts button:disabled { opacity: 0.55; cursor: default; }
+  .opts button.pick { opacity: 1; background: #0b3d91; color: #ffffff; }
+  .fb { font-size: 13px; margin-top: 6px; }
+  .score { margin-top: 10px; font-weight: 700; font-size: 14px; }
+  .again { margin-left: 8px; padding: 4px 10px; border: 1px solid #0b3d91; background: #e0edff; color: #0b3d91; border-radius: 12px; cursor: pointer; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Range Translator</h1>
+  <p class="sub">Pick the <code>range()</code> that matches each pseudocode loop. Watch for off-by-one errors: the stop value is never included.</p>
+  <div class="grid" id="grid"></div>
+  <div class="score" id="score"></div>
+</div>
+<script>
+  var items = [
+    { q: 'FOR i = 1 TO 5', o: ['range(1, 5)', 'range(1, 6)', 'range(0, 5)'], a: 1,
+      w: ['Off by one: this stops at 4.', '', 'This starts at 0, not 1.'], ok: 'Add 1 to the last value to get the stop: 1, 2, 3, 4, 5.' },
+    { q: 'REPEAT 8 TIMES', o: ['range(8)', 'range(1, 8)', 'range(9)'], a: 0,
+      w: ['', 'This runs only 7 times (1 to 7).', 'This runs 9 times (0 to 8).'], ok: 'range(8) gives 0 to 7, which is exactly 8 passes.' },
+    { q: 'FOR i = 2 TO 10 STEP 2', o: ['range(2, 10, 2)', 'range(2, 11)', 'range(2, 11, 2)'], a: 2,
+      w: ['Off by one: this stops at 8, so 10 is missing.', 'No step, so it counts by 1: 2, 3, 4, ...', ''], ok: 'A stop of 11 includes 10, and a step of 2 counts by twos.' },
+    { q: 'FOR i = 5 DOWN TO 1', o: ['range(5, 0)', 'range(5, 0, -1)', 'range(5, 1, -1)'], a: 1,
+      w: ['No negative step, so this range is empty.', '', 'Off by one: this stops at 2.'], ok: 'Counting down needs step -1, and the stop is one past 1, which is 0.' },
+    { q: 'FOR day = 1 TO days', o: ['range(days)', 'range(1, days)', 'range(1, days + 1)'], a: 2,
+      w: ['This starts at 0, not 1.', 'Off by one: the last day is missing.', ''], ok: 'days + 1 as the stop makes sure the last day is included.' },
+    { q: 'FOR i = 10 TO 50 STEP 10', o: ['range(10, 51, 10)', 'range(10, 50, 10)', 'range(10, 51)'], a: 0,
+      w: ['', 'Off by one: 50 is missing.', 'No step, so it counts by 1.'], ok: 'Any stop above 50 works, such as 51 or 60; the step is 10.' }
+  ];
+  var picks = [];
+  function render() {
+    var h = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], p = picks[i], cls = 'card' + (p === undefined ? '' : (p === it.a ? ' right' : ' wrong'));
+      h += '<div class="' + cls + '"><span class="q">' + it.q + '</span><div class="opts">';
+      for (var k = 0; k < it.o.length; k++) h += '<button data-i="' + i + '" data-k="' + k + '"' + (p !== undefined ? ' disabled' : '') + (p === k ? ' class="pick"' : '') + '>' + it.o[k] + '</button>';
+      h += '</div>';
+      if (p !== undefined) h += '<div class="fb">' + (p === it.a ? '&#10003; ' + it.ok : '&#10007; ' + it.w[p] + ' Correct: <strong>' + it.o[it.a] + '</strong>.') + '</div>';
+      h += '</div>';
+    }
+    document.getElementById('grid').innerHTML = h;
+    var bs = document.querySelectorAll('.opts button');
+    for (var b = 0; b < bs.length; b++) bs[b].addEventListener('click', function () { picks[parseInt(this.getAttribute('data-i'), 10)] = parseInt(this.getAttribute('data-k'), 10); render(); });
+    var done = 0, right = 0;
+    for (var j = 0; j < items.length; j++) if (picks[j] !== undefined) { done++; if (picks[j] === items[j].a) right++; }
+    document.getElementById('score').innerHTML = done < items.length ? 'Answered ' + done + ' of ' + items.length + '.' :
+      right + ' of ' + items.length + ' correct. ' + (right === items.length ? 'No off-by-one errors!' : 'Read the explanations on the red cards.') + '<button class="again" id="again">Try again</button>';
+    var ag = document.getElementById('again'); if (ag) ag.addEventListener('click', function () { picks = []; render(); });
+  }
+  render();
+</script>
+</body>
+</html>

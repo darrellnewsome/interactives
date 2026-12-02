@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.9 Accumulator Stepper</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 320px; }
+  .right { flex: 1 1 250px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 24px; }
+  .line .n { color: #7f93a8; display: inline-block; width: 22px; }
+  .line.cur { background: rgba(224, 154, 36, 0.55); }
+  select { font-size: 14px; font-family: Consolas, monospace; }
+  .ctrl { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  button { padding: 7px 14px; border: 0; border-radius: 14px; background: #2f6f9f; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.go { background: #1e9e62; } button.rs { background: #6b7785; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .msg { margin-top: 10px; background: #fff3cd; border: 2px solid #e09a24; border-radius: 8px; padding: 8px 10px; font-size: 14px; min-height: 22px; }
+  .vars { display: flex; gap: 10px; margin-bottom: 8px; }
+  .var { flex: 1; background: #f0f7ff; border: 2px solid #0b3d91; border-radius: 8px; padding: 6px 8px; text-align: center; }
+  .var .k { font-size: 12px; font-weight: 700; color: #4a5d73; }
+  .var .v { font-size: 22px; font-weight: 800; font-family: Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid #c5d0db; padding: 4px 6px; text-align: center; }
+  th { background: #2f6f9f; color: #ffffff; }
+  .out { margin-top: 8px; font-family: Consolas, monospace; font-size: 14px; background: #12263a; color: #ffffff; border-radius: 6px; padding: 6px 10px; min-height: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Accumulator Stepper: Counter vs. Total</h1>
+  <p class="sub"><code>i</code> is the <strong>counter</strong>: it changes by 1 each pass. <code>total</code> is the <strong>accumulator</strong>: it keeps a running sum. Press <strong>Step</strong> and compare them.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="ctrl">
+        <button id="step">Step &#9654;</button><button class="go" id="all">Run all</button><button class="rs" id="reset">Reset</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="right">
+      <div class="vars"><div class="var"><div class="k">i</div><div class="v" id="vi">&mdash;</div></div><div class="var"><div class="k">total</div><div class="v" id="vt">&mdash;</div></div><div class="var"><div class="k">passes</div><div class="v" id="vp">0</div></div></div>
+      <table><thead><tr><th>Pass</th><th>i</th><th>total before</th><th>total after</th></tr></thead><tbody id="trace"></tbody></table>
+      <div class="out" id="out"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var N = 5, steps = [], pos = -1;
+  function codeLines() {
+    return ['total = 0', 'for i in range(1, ' + '<select id="nsel">' + [1,2,3,4,5,6,7,8].map(function (k) { return '<option' + (k === N ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>' + '):', '    total = total + i', 'print("Total:", total)'];
+  }
+  function build() {
+    steps = [{ line: 0, i: null, total: 0, msg: 'Line 1 runs once, before the loop: total starts at 0.' }];
+    var t = 0, n = 0;
+    for (var k = 1; k < N; k++) {
+      n++;
+      steps.push({ line: 1, i: k, total: t, msg: 'Pass ' + n + ': the counter i becomes ' + k + '.' });
+      steps.push({ line: 2, i: k, total: t + k, before: t, msg: 'The accumulator grows: total = ' + t + ' + ' + k + ' = ' + (t + k) + '.', row: true });
+      t += k;
+    }
+    steps.push({ line: 1, i: N > 1 ? N - 1 : null, total: t, msg: N <= 1 ? 'range(1, ' + N + ') is empty, so the body runs zero times.' : 'i would be ' + N + ' next, but the stop (' + N + ') is never included, so the loop ends.' });
+    steps.push({ line: 3, i: N > 1 ? N - 1 : null, total: t, msg: 'Line 4 runs once, after the loop. Done!', out: 'Total: ' + t });
+  }
+  function render() {
+    var lines = codeLines(), cur = pos >= 0 ? steps[pos].line : -1, h = '';
+    for (var k = 0; k < lines.length; k++) h += '<div class="line' + (k === cur ? ' cur' : '') + '"><span class="n">' + (k + 1) + '</span>' + lines[k] + '</div>';
+    document.getElementById('code').innerHTML = h;
+    document.getElementById('nsel').addEventListener('change', function () { N = parseInt(this.value, 10); reset(); });
+    var s = pos >= 0 ? steps[pos] : null, rows = '', passes = 0;
+    for (var j = 0; j <= pos; j++) { if (steps[j].row) { passes++; rows += '<tr><td>' + passes + '</td><td>' + steps[j].i + '</td><td>' + steps[j].before + '</td><td>' + steps[j].total + '</td></tr>'; } }
+    document.getElementById('trace').innerHTML = rows || '<tr><td colspan="4" style="color:#6b7785">No passes yet</td></tr>';
+    document.getElementById('vi').textContent = s && s.i !== null ? s.i : '\u2014';
+    document.getElementById('vt').textContent = s ? s.total : '\u2014';
+    document.getElementById('vp').textContent = passes;
+    document.getElementById('msg').textContent = s ? s.msg : 'Press Step to begin.';
+    document.getElementById('out').textContent = s && s.out ? s.out : 'Output appears here';
+    var end = pos >= steps.length - 1;
+    document.getElementById('step').disabled = end; document.getElementById('all').disabled = end;
+  }
+  function reset() { build(); pos = -1; render(); }
+  document.getElementById('step').addEventListener('click', function () { if (pos < steps.length - 1) { pos++; render(); } });
+  document.getElementById('all').addEventListener('click', function () { pos = steps.length - 1; render(); });
+  document.getElementById('reset').addEventListener('click', reset);
+  reset();
+</script>
+</body>
+</html>

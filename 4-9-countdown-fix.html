@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.9 Fix the Countdown</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 330px; }
+  .right { flex: 1 1 230px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 24px; }
+  .line .n { color: #7f93a8; display: inline-block; width: 22px; }
+  .fixes { margin-top: 10px; background: #f0f7ff; border: 2px solid #0b3d91; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .fixes div { margin: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  select { font-size: 13px; padding: 3px; border: 1px solid #0b3d91; border-radius: 5px; }
+  .lbl { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .out { background: #12263a; color: #ffffff; border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 14px; min-height: 150px; }
+  .goal { font-size: 13px; margin: 8px 0; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fix the Countdown</h1>
+  <p class="sub">Goal: print 5, 4, 3, 2, 1, then <code>Liftoff!</code> once. This program prints nothing at all. It has 3 bugs. Use the switches to fix them.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="fixes">
+        <strong>Fix switches</strong>
+        <div><span>Step</span><select id="fStep"><option value="none">no step (as written)</option><option value="-1">step of -1</option></select></div>
+        <div><span>Stop value</span><select id="fStop"><option value="1">stop at 1 (as written)</option><option value="0">stop at 0</option></select></div>
+        <div><span>Liftoff! line</span><select id="fLift"><option value="inside">inside the loop (as written)</option><option value="after">after the loop</option></select></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="lbl">Output</div>
+      <div class="out" id="out"></div>
+      <div class="goal">Should print: <code>5 4 3 2 1</code> (one per line), then <code>Liftoff!</code> once</div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var fS = document.getElementById('fStep'), fT = document.getElementById('fStop'), fL = document.getElementById('fLift');
+  function render() {
+    var step = fS.value === '-1' ? -1 : 1, stop = parseInt(fT.value, 10);
+    var hdr = 'for i in range(5, ' + stop + (fS.value === '-1' ? ', -1' : '') + '):';
+    var lines = [hdr, '    print(i)', (fL.value === 'inside' ? '    ' : '') + 'print("Liftoff!")'];
+    var h = '';
+    for (var k = 0; k < lines.length; k++) h += '<div class="line"><span class="n">' + (k + 1) + '</span>' + lines[k] + '</div>';
+    document.getElementById('code').innerHTML = h;
+    var out = [];
+    for (var i = 5; step > 0 ? i < stop : i > stop; i += step) { out.push(String(i)); if (fL.value === 'inside') out.push('Liftoff!'); }
+    if (fL.value === 'after') out.push('Liftoff!');
+    document.getElementById('out').innerHTML = out.length ? out.join('<br>') : '<span style="color:#7f93a8">(nothing printed)</span>';
+    var fixed = (step === -1 ? 1 : 0) + (stop === 0 ? 1 : 0) + (fL.value === 'after' ? 1 : 0);
+    var ok = out.join(',') === '5,4,3,2,1,Liftoff!', msg = document.getElementById('msg');
+    if (ok) { msg.className = 'msg good'; msg.textContent = 'Liftoff! A negative step counts down, a stop of 0 includes 1, and the last line runs once after the loop.'; }
+    else {
+      msg.className = 'msg';
+      var hint = step === 1 ? 'Nothing runs from 5 up toward 1. Which way does a countdown go?' :
+        (stop === 1 ? 'The countdown stops at 2. The stop is never included, so what stop includes 1?' : 'Liftoff! prints after every number. Should it run every pass?');
+      msg.textContent = fixed + ' of 3 bugs fixed. ' + hint;
+    }
+  }
+  fS.addEventListener('change', render); fT.addEventListener('change', render); fL.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>

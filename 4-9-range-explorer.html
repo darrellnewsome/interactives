@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.9 range() Explorer</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .codeline { background: #12263a; color: #ffffff; border-radius: 8px; padding: 10px 14px; font-family: Consolas, "Courier New", monospace; font-size: 18px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+  .codeline input { width: 52px; font-size: 17px; font-family: Consolas, monospace; text-align: center; border: 0; border-radius: 5px; padding: 3px; background: #fff3cd; color: #12263a; font-weight: 700; }
+  .lab { font-size: 11px; color: #9fb3c8; font-family: "Segoe UI", Arial, sans-serif; display: block; text-align: center; }
+  .grp { display: inline-flex; flex-direction: column; }
+  .vals { margin: 12px 0 6px; display: flex; flex-wrap: wrap; gap: 6px; min-height: 38px; align-items: center; }
+  .chip { min-width: 34px; padding: 6px 8px; border-radius: 8px; background: #1e9e62; color: #ffffff; font-family: Consolas, monospace; font-size: 16px; font-weight: 700; text-align: center; }
+  .chip.stop { background: #ffffff; color: #d64933; border: 2px dashed #d64933; text-decoration: line-through; }
+  .info { font-size: 14px; font-weight: 600; }
+  .info .err { color: #d64933; }
+  .ch { margin-top: 12px; border-top: 2px solid #c5d0db; padding-top: 10px; }
+  .ch .t { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .ch button { margin: 0 6px 6px 0; padding: 6px 11px; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 13px; font-family: Consolas, monospace; }
+  .ch button.on { background: #0b3d91; color: #ffffff; }
+  .ch button.done { border-color: #1e9e62; background: #dff0d8; color: #16304d; }
+  .msg { margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>range() Explorer</h1>
+  <p class="sub">Change start, stop, and step. Green values are what <code>i</code> takes. The crossed-out value is the stop, which is <strong>never included</strong>.</p>
+  <div class="codeline">for i in range(
+    <span class="grp"><input id="a" type="number" value="0"><span class="lab">start</span></span>,
+    <span class="grp"><input id="b" type="number" value="5"><span class="lab">stop</span></span>,
+    <span class="grp"><input id="c" type="number" value="1"><span class="lab">step</span></span>):
+  </div>
+  <div class="vals" id="vals"></div>
+  <div class="info" id="info"></div>
+  <div class="ch">
+    <div class="t">Challenges: make range() produce exactly these values</div>
+    <div id="chs"></div>
+    <div class="msg" id="msg">Pick a challenge, then change the numbers.</div>
+  </div>
+</div>
+<script>
+  var targets = [[1, 2, 3, 4, 5], [2, 4, 6, 8, 10], [5, 4, 3, 2, 1], [0, 1, 2, 3], [10, 20, 30, 40]];
+  var active = 0, solved = [];
+  function vals(a, b, c) {
+    if (c === 0) return null;
+    var out = [];
+    for (var i = a; c > 0 ? i < b : i > b; i += c) { out.push(i); if (out.length > 40) break; }
+    return out;
+  }
+  function render() {
+    var a = parseInt(document.getElementById('a').value, 10), b = parseInt(document.getElementById('b').value, 10), c = parseInt(document.getElementById('c').value, 10);
+    if (isNaN(a)) a = 0; if (isNaN(b)) b = 0; if (isNaN(c)) c = 1;
+    var v = vals(a, b, c), h = '';
+    if (v === null) {
+      document.getElementById('vals').innerHTML = '';
+      document.getElementById('info').innerHTML = '<span class="err">ValueError: the step cannot be 0.</span>';
+    } else {
+      for (var k = 0; k < v.length && k < 40; k++) h += '<span class="chip">' + v[k] + '</span>';
+      h += '<span class="chip stop" title="stop is not included">' + b + '</span>';
+      document.getElementById('vals').innerHTML = h;
+      document.getElementById('info').innerHTML = v.length === 0 ?
+        '<span class="err">Empty range: the loop body runs zero times.</span>' + (c > 0 && a >= b ? ' Counting up needs start &lt; stop.' : ' Counting down needs a negative step and start &gt; stop.') :
+        'The loop body runs <strong>' + v.length + '</strong> time' + (v.length === 1 ? '' : 's') + '. First i = ' + v[0] + ', last i = ' + v[v.length - 1] + '.';
+    }
+    var t = targets[active], ok = v && v.join(',') === t.join(','), msg = document.getElementById('msg');
+    if (ok) { solved[active] = true; msg.className = 'msg good'; msg.textContent = 'Solved: range(' + a + ', ' + b + ', ' + c + ') gives ' + t.join(', ') + '.'; }
+    else { msg.className = 'msg'; msg.textContent = 'Goal: ' + t.join(', ') + '. Remember: the stop is one past the last value you want.'; }
+    var bh = '';
+    for (var j = 0; j < targets.length; j++) bh += '<button class="' + (j === active ? 'on' : (solved[j] ? 'done' : '')) + '" data-j="' + j + '">' + (solved[j] ? '&#10003; ' : '') + targets[j].join(' ') + '</button>';
+    document.getElementById('chs').innerHTML = bh;
+    var bs = document.querySelectorAll('#chs button');
+    for (var q = 0; q < bs.length; q++) bs[q].addEventListener('click', function () { active = parseInt(this.getAttribute('data-j'), 10); render(); });
+  }
+  var ins = ['a', 'b', 'c'];
+  for (var i = 0; i < ins.length; i++) document.getElementById(ins[i]).addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>
