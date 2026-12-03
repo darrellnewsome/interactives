@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.10 Stop the Runaway</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 330px; }
+  .right { flex: 1 1 250px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 24px; }
+  .line .n { color: #7f93a8; display: inline-block; width: 22px; }
+  .fixes { margin-top: 10px; background: #f0f7ff; border: 2px solid #0b3d91; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .fixes div { margin: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  select { font-size: 13px; padding: 3px; border: 1px solid #0b3d91; border-radius: 5px; }
+  .lbl { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .out { background: #12263a; color: #ffffff; border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 13px; height: 170px; overflow-y: auto; }
+  .stop { color: #ff8a73; font-weight: 700; }
+  .goal { font-size: 13px; margin: 8px 0; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Stop the Runaway</h1>
+  <p class="sub">A phone loses 15% battery each hour. The program should print the battery each hour until it reaches 0 or below, then print the hours <strong>once</strong>. Right now it never stops. Fix the 3 bugs.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="fixes">
+        <strong>Fix switches</strong>
+        <div><span>Line 4 (the update)</span><select id="fUpd"><option value="calc">battery + 15 (as written)</option><option value="add">battery = battery + 15</option><option value="sub">battery = battery - 15</option></select></div>
+        <div><span>hours = hours + 1</span><select id="fHrs"><option value="out">not indented (as written)</option><option value="in">inside the loop</option></select></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="lbl">Output</div>
+      <div class="out" id="out"></div>
+      <div class="goal">Should end with <code>Battery: -5</code> then <code>Hours: 7</code></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var fU = document.getElementById('fUpd'), fH = document.getElementById('fHrs'), LIMIT = 12;
+  function render() {
+    var upd = fU.value === 'calc' ? 'battery + 15' : (fU.value === 'add' ? 'battery = battery + 15' : 'battery = battery - 15');
+    var lines = ['battery = 100', 'hours = 0', 'while battery > 0:', '    ' + upd, '    print("Battery:", battery)', (fH.value === 'in' ? '    ' : '') + 'hours = hours + 1', 'print("Hours:", hours)'];
+    var h = '';
+    for (var k = 0; k < lines.length; k++) h += '<div class="line"><span class="n">' + (k + 1) + '</span>' + lines[k].replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>';
+    document.getElementById('code').innerHTML = h;
+
+    var battery = 100, hours = 0, out = [], n = 0, runaway = false;
+    while (battery > 0) {
+      if (fU.value === 'add') battery = battery + 15; else if (fU.value === 'sub') battery = battery - 15;
+      out.push('Battery: ' + battery);
+      if (fH.value === 'in') hours = hours + 1;
+      n++; if (n >= LIMIT) { runaway = true; break; }
+    }
+    if (!runaway) { if (fH.value === 'out') hours = hours + 1; out.push('Hours: ' + hours); }
+    document.getElementById('out').innerHTML = out.join('<br>') + (runaway ? '<br><span class="stop">... still running. STOPPED (like pressing Stop in CodeHS)</span>' : '');
+
+    var fixed = (fU.value === 'sub' ? 2 : (fU.value === 'add' ? 1 : 0)) + (fH.value === 'in' ? 1 : 0);
+    var ok = !runaway && out[out.length - 1] === 'Hours: 7', msg = document.getElementById('msg');
+    if (ok) { msg.className = 'msg good'; msg.textContent = 'Fixed! The update is stored, it moves battery toward 0, and hours counts every pass.'; }
+    else {
+      msg.className = 'msg';
+      var hint = fU.value === 'calc' ? 'battery + 15 calculates a value but never stores it, so battery stays 100 forever.' :
+        (fU.value === 'add' ? 'Now battery changes, but it goes UP. Is each pass moving toward battery <= 0?' : 'It stops now, but Hours prints 1. Which line should run every pass?');
+      msg.textContent = fixed + ' of 3 bugs fixed. ' + hint;
+    }
+  }
+  fU.addEventListener('change', render); fH.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>

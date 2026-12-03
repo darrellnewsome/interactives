@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.10 Goal Seeker</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 320px; }
+  .right { flex: 1 1 260px; }
+  .code { background: #12263a; border-radius: 8px; padding: 8px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { padding: 2px 12px; white-space: pre; min-height: 22px; }
+  .line input { width: 52px; font-size: 15px; font-family: Consolas, monospace; text-align: center; border: 0; border-radius: 4px; background: #fff3cd; color: #12263a; font-weight: 700; }
+  .quick { margin-top: 10px; font-size: 13px; font-weight: 700; }
+  .quick button { margin: 6px 6px 0 0; padding: 5px 10px; border: 1px solid #0b3d91; background: #e0edff; color: #0b3d91; border-radius: 12px; cursor: pointer; font-size: 12px; font-family: Consolas, monospace; }
+  .bar { height: 26px; background: #edf2f7; border-radius: 6px; position: relative; overflow: hidden; margin: 6px 0 10px; }
+  .fill { height: 100%; background: #1e9e62; width: 0; }
+  .goal { position: absolute; top: 0; bottom: 0; width: 3px; background: #d64933; }
+  .lbl { font-size: 13px; font-weight: 700; }
+  .weeks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .wk { font-family: Consolas, monospace; font-size: 12px; background: #f0f7ff; border: 1px solid #0b3d91; border-radius: 6px; padding: 3px 6px; }
+  .out { margin-top: 8px; font-family: Consolas, monospace; font-size: 14px; background: #12263a; color: #ffffff; border-radius: 6px; padding: 6px 10px; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #dff0d8; border: 2px solid #1e9e62; }
+  .msg.bad { background: #fbe9e5; border-color: #d64933; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Goal Seeker: The Loop Finds the Count</h1>
+  <p class="sub">A <code>for</code> loop needs the count first. A <code>while</code> loop <strong>finds</strong> it. Change the goal and the weekly amount.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code">
+        <div class="line">goal = <input id="goal" type="number" value="50"></div>
+        <div class="line">weekly = <input id="weekly" type="number" value="15"></div>
+        <div class="line">savings = 0</div>
+        <div class="line">weeks = 0</div>
+        <div class="line">while savings &lt; goal:</div>
+        <div class="line">    savings = savings + weekly</div>
+        <div class="line">    weeks = weeks + 1</div>
+        <div class="line">print(weeks, "weeks:", savings)</div>
+      </div>
+      <div class="quick">Try:
+        <button data-g="50" data-w="10">50, 10</button><button data-g="50" data-w="15">50, 15</button><button data-g="100" data-w="25">100, 25</button><button data-g="0" data-w="10">0, 10</button><button data-g="50" data-w="0">50, 0</button>
+      </div>
+    </div>
+    <div class="right">
+      <div class="lbl">savings vs. goal</div>
+      <div class="bar"><div class="fill" id="fill"></div><div class="goal" id="gl"></div></div>
+      <div class="lbl">savings after each week</div>
+      <div class="weeks" id="weeks"></div>
+      <div class="out" id="out"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var LIMIT = 30;
+  function render() {
+    var goal = parseFloat(document.getElementById('goal').value) || 0, weekly = parseFloat(document.getElementById('weekly').value) || 0;
+    var savings = 0, weeks = 0, hist = [], runaway = false;
+    while (savings < goal) {
+      savings = savings + weekly; weeks = weeks + 1; hist.push(savings);
+      if (weeks >= LIMIT) { runaway = true; break; }
+    }
+    var h = '';
+    var show = hist.slice(0, 12);
+    for (var i = 0; i < show.length; i++) h += '<span class="wk">wk ' + (i + 1) + ': ' + show[i] + '</span>';
+    if (hist.length > 12) h += '<span class="wk">&hellip;</span>';
+    if (!hist.length) h = '<span style="font-size:13px;color:#6b7785">none: the body never ran</span>';
+    document.getElementById('weeks').innerHTML = h;
+    var maxv = Math.max(goal, savings, 1);
+    document.getElementById('fill').style.width = Math.max(0, Math.min(100, savings / maxv * 100)) + '%';
+    document.getElementById('gl').style.left = Math.min(99, goal / maxv * 100) + '%';
+    var msg = document.getElementById('msg');
+    if (runaway) {
+      document.getElementById('out').textContent = '(still running... stopped by the safety limit)';
+      msg.className = 'msg bad';
+      msg.textContent = weekly <= 0 ? 'Infinite loop! weekly is ' + weekly + ', so savings never moves toward the goal. In CodeHS you would press Stop.' : 'Stopped after ' + LIMIT + ' weeks so the page would not freeze.';
+    } else {
+      document.getElementById('out').textContent = weeks + ' weeks: ' + savings;
+      msg.className = 'msg';
+      msg.textContent = weeks === 0 ? 'The first check (0 < ' + goal + ') was FALSE, so the body ran zero times.' : 'The loop ran ' + weeks + ' time' + (weeks === 1 ? '' : 's') + ' and checked the condition ' + (weeks + 1) + ' times. Nobody had to tell it the count.';
+    }
+  }
+  document.getElementById('goal').addEventListener('input', render);
+  document.getElementById('weekly').addEventListener('input', render);
+  var bs = document.querySelectorAll('.quick button');
+  for (var b = 0; b < bs.length; b++) bs[b].addEventListener('click', function () {
+    document.getElementById('goal').value = this.getAttribute('data-g'); document.getElementById('weekly').value = this.getAttribute('data-w'); render();
+  });
+  render();
+</script>
+</body>
+</html>
