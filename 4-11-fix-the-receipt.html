@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.11 Fix the Receipt</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 360px; }
+  .right { flex: 1 1 230px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 14px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 22px; }
+  .line .n { color: #7f93a8; display: inline-block; width: 20px; }
+  .fixes { margin-top: 10px; background: #f0f7ff; border: 2px solid #0b3d91; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .fixes div { margin: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  select { font-size: 13px; padding: 3px; border: 1px solid #0b3d91; border-radius: 5px; }
+  .lbl { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .out { background: #12263a; color: #ffffff; border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 14px; min-height: 70px; }
+  .goal { font-size: 13px; margin: 8px 0; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fix the Receipt</h1>
+  <p class="sub">A cashier types the prices <code>5, 10, -1</code>. The program should print the number of items and the total <strong>once</strong>, at the end. It has 3 bugs. Use the switches to fix them.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="fixes">
+        <strong>Fix switches</strong>
+        <div><span>Next price is read</span><select id="fOrd"><option value="early">before adding (as written)</option><option value="late">after adding</option></select></div>
+        <div><span>print line</span><select id="fPr"><option value="in">inside the loop (as written)</option><option value="out">after the loop</option></select></div>
+        <div><span>count = count + 1</span><select id="fCt"><option value="out">not indented (as written)</option><option value="in">inside the loop</option></select></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="lbl">Output</div>
+      <div class="out" id="out"></div>
+      <div class="goal">Should print: <code>Items: 2 Total: 15</code> (one time)</div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var STREAM = [5, 10, -1];
+  var fO = document.getElementById('fOrd'), fP = document.getElementById('fPr'), fC = document.getElementById('fCt');
+  function render() {
+    var readL = '    price = float(input("Price (-1 to stop): "))', addL = '    total = total + price';
+    var cntL = (fC.value === 'in' ? '    ' : '') + 'count = count + 1', prL = (fP.value === 'in' ? '    ' : '') + 'print("Items:", count, "Total:", total)';
+    var L = ['total = 0', 'count = 0', 'price = float(input("Price (-1 to stop): "))', 'while price != -1:'];
+    var inner = fO.value === 'early' ? [readL, addL] : [addL];
+    if (fC.value === 'in') inner.push(cntL);
+    if (fP.value === 'in') inner.push(prL);
+    if (fO.value === 'late') inner.push(readL);
+    L = L.concat(inner);
+    if (fC.value === 'out') L.push(cntL);
+    if (fP.value === 'out') L.push(prL);
+    var h = '';
+    for (var i = 0; i < L.length; i++) h += '<div class="line"><span class="n">' + (i + 1) + '</span>' + L[i].replace(/</g, '&lt;') + '</div>';
+    document.getElementById('code').innerHTML = h;
+
+    var total = 0, count = 0, k = 0, price = STREAM[k++], out = [];
+    while (price !== -1) {
+      if (fO.value === 'early') { price = STREAM[k++]; total = total + price; }
+      else total = total + price;
+      if (fC.value === 'in') count = count + 1;
+      if (fP.value === 'in') out.push('Items: ' + count + ' Total: ' + total);
+      if (fO.value === 'late') price = STREAM[k++];
+    }
+    if (fC.value === 'out') count = count + 1;
+    if (fP.value === 'out') out.push('Items: ' + count + ' Total: ' + total);
+    document.getElementById('out').innerHTML = out.join('<br>');
+
+    var fixed = (fO.value === 'late' ? 1 : 0) + (fP.value === 'out' ? 1 : 0) + (fC.value === 'in' ? 1 : 0);
+    var ok = out.length === 1 && out[0] === 'Items: 2 Total: 15', msg = document.getElementById('msg');
+    if (ok) { msg.className = 'msg good'; msg.textContent = 'Fixed! Process the current price, count it, read the next one last, and print once after the loop.'; }
+    else {
+      msg.className = 'msg';
+      var hint = fO.value === 'early' ? 'The total is off: 5 is never added and -1 is. When should the next price be read?' :
+        (fP.value === 'in' ? 'It prints on every pass. Should the receipt print once or every time?' : 'The item count is wrong. Which line should run once per item?');
+      msg.textContent = fixed + ' of 3 bugs fixed. ' + hint;
+    }
+  }
+  fO.addEventListener('change', render); fP.addEventListener('change', render); fC.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>

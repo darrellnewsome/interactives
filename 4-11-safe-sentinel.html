@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.11 Safe Sentinel?</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .card { flex: 1 1 250px; border: 2px solid #c5d0db; border-radius: 8px; padding: 9px 11px; background: #f7f9fb; }
+  .card.right { border-color: #1e9e62; background: #e8f6ee; }
+  .card.wrong { border-color: #d64933; background: #fbe9e5; }
+  .task { font-weight: 700; font-size: 14px; min-height: 38px; }
+  .btns { margin-top: 6px; }
+  .btns button { padding: 5px 14px; margin-right: 6px; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 13px; font-family: Consolas, monospace; }
+  .btns button:disabled { opacity: 0.55; cursor: default; }
+  .why { font-size: 13px; margin-top: 6px; }
+  .score { margin-top: 10px; font-weight: 700; font-size: 14px; }
+  .again { margin-left: 8px; padding: 4px 10px; border: 1px solid #0b3d91; background: #e0edff; color: #0b3d91; border-radius: 12px; cursor: pointer; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Is It a Safe Sentinel?</h1>
+  <p class="sub">A sentinel is a stop signal. It is <strong>safe</strong> only if it can <strong>never</strong> be real data for that problem.</p>
+  <div class="grid" id="grid"></div>
+  <div class="score" id="score"></div>
+</div>
+<script>
+  var tasks = [
+    { t: 'Quiz scores (0 to 100). Sentinel: -1', isFor: true, why: 'No real score is negative, so -1 can only mean stop.' },
+    { t: 'Outdoor temperatures. Sentinel: -1', isFor: false, why: '-1 degrees is a real temperature. The program would stop on real data.' },
+    { t: 'Menu choice (1 to 5). Sentinel: 0', isFor: true, why: '0 is outside 1 to 5, so it cannot be a real choice.' },
+    { t: 'Number of items bought (0 or more). Sentinel: 0', isFor: false, why: 'Buying 0 items is a real answer, so 0 cannot also mean stop.' },
+    { t: 'Student names. Sentinel: "done"', isFor: true, why: 'No student is named "done", so it works as a stop word.' },
+    { t: 'Golf scores (can be negative). Sentinel: -1', isFor: false, why: 'A golf score of -1 is real. Pick something like 999 instead.' }
+  ];
+  var answered = [];
+  function render() {
+    var h = '';
+    for (var i = 0; i < tasks.length; i++) {
+      var a = answered[i], cls = 'card' + (a === undefined ? '' : (a === tasks[i].isFor ? ' right' : ' wrong'));
+      h += '<div class="' + cls + '"><div class="task">' + tasks[i].t + '</div><div class="btns">' +
+        '<button data-i="' + i + '" data-v="1"' + (a !== undefined ? ' disabled' : '') + '>Safe</button>' +
+        '<button data-i="' + i + '" data-v="0"' + (a !== undefined ? ' disabled' : '') + '>Not safe</button></div>';
+      if (a !== undefined) h += '<div class="why">' + (a === tasks[i].isFor ? '&#10003; ' : '&#10007; ') + '<strong>' + (tasks[i].isFor ? 'Safe.' : 'Not safe.') + '</strong> ' + tasks[i].why + '</div>';
+      h += '</div>';
+    }
+    document.getElementById('grid').innerHTML = h;
+    var bs = document.querySelectorAll('.btns button');
+    for (var b = 0; b < bs.length; b++) bs[b].addEventListener('click', function () { answered[parseInt(this.getAttribute('data-i'), 10)] = this.getAttribute('data-v') === '1'; render(); });
+    var done = 0, right = 0;
+    for (var k = 0; k < tasks.length; k++) if (answered[k] !== undefined) { done++; if (answered[k] === tasks[k].isFor) right++; }
+    document.getElementById('score').innerHTML = done < tasks.length ? 'Answered ' + done + ' of ' + tasks.length + '.' :
+      right + ' of ' + tasks.length + ' correct. ' + (right === tasks.length ? 'Nice work!' : 'Read the explanations on the red cards.') + '<button class="again" id="again">Try again</button>';
+    var ag = document.getElementById('again'); if (ag) ag.addEventListener('click', function () { answered = []; render(); });
+  }
+  render();
+</script>
+</body>
+</html>

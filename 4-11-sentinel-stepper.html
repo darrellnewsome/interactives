@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.11 Sentinel Stepper</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 8px; color: #4a5d73; }
+  .stream { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .stream input { width: 150px; font-size: 14px; font-family: Consolas, monospace; padding: 4px 6px; border: 2px solid #0b3d91; border-radius: 6px; }
+  .stream button.p { padding: 4px 10px; border: 1px solid #0b3d91; background: #e0edff; color: #0b3d91; border-radius: 12px; cursor: pointer; font-size: 12px; font-family: Consolas, monospace; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 400px; }
+  .right { flex: 1 1 250px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 14px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 22px; }
+  .line .n { color: #7f93a8; display: inline-block; width: 20px; }
+  .line .tag { color: #f2c46d; }
+  .line.cur { background: rgba(224, 154, 36, 0.55); }
+  .ctrl { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .ctrl button { padding: 7px 14px; border: 0; border-radius: 14px; background: #2f6f9f; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .ctrl button.go { background: #1e9e62; } .ctrl button.rs { background: #6b7785; }
+  .ctrl button:disabled { opacity: 0.5; cursor: default; }
+  .msg { margin-top: 10px; background: #fff3cd; border: 2px solid #e09a24; border-radius: 8px; padding: 8px 10px; font-size: 14px; min-height: 22px; }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip { padding: 4px 8px; border-radius: 6px; font-family: Consolas, monospace; font-size: 14px; font-weight: 700; background: #edf2f7; color: #6b7785; border: 2px solid transparent; }
+  .chip.used { background: #dff0d8; color: #16304d; }
+  .chip.now { border-color: #e09a24; background: #fff3cd; color: #16304d; }
+  .chip.sent { background: #fbe9e5; color: #d64933; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid #c5d0db; padding: 4px 6px; text-align: center; }
+  th { background: #2f6f9f; color: #ffffff; }
+  td.t { color: #1e9e62; font-weight: 800; } td.f { color: #d64933; font-weight: 800; }
+  .out { margin-top: 8px; font-family: Consolas, monospace; font-size: 14px; background: #12263a; color: #ffffff; border-radius: 6px; padding: 6px 10px; min-height: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sentinel Stepper: Prime, Process, Refresh</h1>
+  <p class="sub">Press <strong>Step</strong> to follow the input stream. <code>-1</code> is the stop signal: watch how it ends the loop without ever being added.</p>
+  <div class="stream">Inputs: <input id="stream" value="8, 5, 12, -1">
+    <button class="p" data-s="8, 5, 12, -1">8, 5, 12, -1</button><button class="p" data-s="4, 7, 2, -1">4, 7, 2, -1</button><button class="p" data-s="10, -1">10, -1</button><button class="p" data-s="-1">-1 first</button>
+  </div>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="ctrl"><button id="step">Step &#9654;</button><button class="go" id="all">Run all</button><button class="rs" id="reset">Reset</button></div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="right">
+      <div class="chips" id="chips"></div>
+      <table><thead><tr><th>value</th><th>value != -1?</th><th>total</th><th>count</th></tr></thead><tbody id="trace"></tbody></table>
+      <div class="out" id="out"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var LINES = ['total = 0', 'count = 0', 'value = float(input("Value: "))  <span class="tag"># prime</span>',
+    'while value != -1:', '    total = total + value  <span class="tag"># process</span>', '    count = count + 1',
+    '    value = float(input("Value: "))  <span class="tag"># refresh</span>', 'print("Entries:", count, "Total:", total)'];
+  var inputs = [], steps = [], pos = -1;
+  function parse() {
+    var raw = document.getElementById('stream').value.split(','), out = [];
+    for (var i = 0; i < raw.length; i++) { var v = parseFloat(raw[i]); if (!isNaN(v)) out.push(v); }
+    return out;
+  }
+  function build() {
+    inputs = parse(); steps = [];
+    var total = 0, count = 0, k = 0, value = null;
+    steps.push({ line: 0, total: 0, count: null, read: -1, msg: 'total starts at 0, once, before the loop.' });
+    steps.push({ line: 1, total: 0, count: 0, read: -1, msg: 'count starts at 0, once, before the loop.' });
+    function read(line, why) {
+      if (k >= inputs.length) { steps.push({ line: line, total: total, count: count, read: k - 1, msg: 'The input ran out! A sentinel loop needs the stop value (-1) at the end.', end: true }); return false; }
+      value = inputs[k]; k++;
+      steps.push({ line: line, total: total, count: count, read: k - 1, msg: why + ': the program reads ' + value + '.' });
+      return true;
+    }
+    if (!read(2, 'Prime')) return;
+    var guard = 0;
+    while (true) {
+      var ok = value !== -1;
+      steps.push({ line: 3, total: total, count: count, read: k - 1, row: { v: value, ok: ok }, msg: value + ' != -1 is ' + (ok ? 'TRUE, so this is real data. Process it.' : 'FALSE. -1 is the stop signal, so the loop ends without adding it.') });
+      if (!ok) break;
+      total = total + value;
+      steps.push({ line: 4, total: total, count: count, read: k - 1, msg: 'Process: total = ' + (total - value) + ' + ' + value + ' = ' + total + '.' });
+      count = count + 1;
+      steps.push({ line: 5, total: total, count: count, read: k - 1, msg: 'count goes up to ' + count + '.', fill: true });
+      if (!read(6, 'Refresh')) return;
+      if (++guard > 30) return;
+    }
+    steps.push({ line: 7, total: total, count: count, read: k - 1, msg: 'The print runs once, after the loop. Done!', out: 'Entries: ' + count + ' Total: ' + total, end: true });
+  }
+  function render() {
+    var cur = pos >= 0 ? steps[pos] : null, h = '';
+    for (var i = 0; i < LINES.length; i++) h += '<div class="line' + (cur && cur.line === i ? ' cur' : '') + '"><span class="n">' + (i + 1) + '</span>' + LINES[i] + '</div>';
+    document.getElementById('code').innerHTML = h;
+    var readIdx = cur ? cur.read : -1, ch = '';
+    for (var j = 0; j < inputs.length; j++) ch += '<span class="chip' + (j === readIdx ? ' now' : (j < readIdx ? ' used' : '')) + (inputs[j] === -1 ? ' sent' : '') + '">' + inputs[j] + '</span>';
+    document.getElementById('chips').innerHTML = ch;
+    var list = [];
+    for (var s = 0; s <= pos; s++) {
+      var st = steps[s];
+      if (st.row) list.push({ v: st.row.v, ok: st.row.ok, total: st.row.ok ? '&hellip;' : '&mdash;', count: st.row.ok ? '&hellip;' : '&mdash;' });
+      if (st.fill && list.length) { list[list.length - 1].total = st.total; list[list.length - 1].count = st.count; }
+    }
+    var rows = '';
+    for (var m = 0; m < list.length; m++) rows += '<tr><td>' + list[m].v + '</td><td class="' + (list[m].ok ? 't' : 'f') + '">' + (list[m].ok ? 'TRUE' : 'FALSE') + '</td><td>' + list[m].total + '</td><td>' + list[m].count + '</td></tr>';
+    document.getElementById('trace').innerHTML = rows || '<tr><td colspan="4" style="color:#6b7785">No checks yet</td></tr>';
+    document.getElementById('msg').textContent = cur ? cur.msg : 'Press Step to begin.';
+    document.getElementById('out').textContent = cur && cur.out ? cur.out : 'Output appears here';
+    var end = pos >= steps.length - 1;
+    document.getElementById('step').disabled = end; document.getElementById('all').disabled = end;
+  }
+  function reset() { build(); pos = -1; render(); }
+  document.getElementById('step').addEventListener('click', function () { if (pos < steps.length - 1) { pos++; render(); } });
+  document.getElementById('all').addEventListener('click', function () { pos = steps.length - 1; render(); });
+  document.getElementById('reset').addEventListener('click', reset);
+  document.getElementById('stream').addEventListener('change', reset);
+  var ps = document.querySelectorAll('.stream button.p');
+  for (var q = 0; q < ps.length; q++) ps[q].addEventListener('click', function () { document.getElementById('stream').value = this.getAttribute('data-s'); reset(); });
+  reset();
+</script>
+</body>
+</html>
