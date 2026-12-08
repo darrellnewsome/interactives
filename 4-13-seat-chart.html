@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.13 Seat Chart</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .ctl label { display: flex; align-items: center; gap: 6px; }
+  .ctl input[type=range] { width: 120px; }
+  .val { font-family: Consolas, monospace; font-size: 16px; min-width: 18px; }
+  .mode button { padding: 5px 10px; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 12px; font-weight: 700; cursor: pointer; font-family: Consolas, monospace; font-size: 12px; margin-right: 4px; }
+  .mode button.on { background: #0b3d91; color: #ffffff; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 330px; }
+  .right { flex: 1 1 260px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 14px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 22px; }
+  .tables { display: flex; flex-direction: column; gap: 6px; }
+  .tbl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .tname { font-size: 12px; font-weight: 800; width: 62px; color: #0b3d91; }
+  .seat { font-family: Consolas, monospace; font-size: 11px; padding: 4px 6px; border-radius: 6px; background: #dff0d8; border: 1px solid #1e9e62; }
+  .seat.bad { background: #fbe9e5; border-color: #d64933; }
+  .count { margin-top: 8px; font-family: Consolas, monospace; font-size: 14px; background: #12263a; color: #ffffff; border-radius: 6px; padding: 6px 10px; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #dff0d8; border: 2px solid #1e9e62; }
+  .msg.bad { background: #fff3cd; border-color: #e09a24; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Seat Chart: One Label for Every Seat at Every Table</h1>
+  <p class="sub">The outer loop picks the table. The inner loop labels each seat at that table. Change the sizes, and compare the two ways of writing <code>range()</code>.</p>
+  <div class="ctl">
+    <label>tables <input type="range" id="t" min="0" max="5" value="2"><span class="val" id="tv">2</span></label>
+    <label>seats <input type="range" id="s" min="1" max="6" value="3"><span class="val" id="sv">3</span></label>
+    <span class="mode"><button id="m1" class="on">range(1, n + 1)</button><button id="m0">range(n)</button></span>
+  </div>
+  <div class="row">
+    <div class="left"><div class="code" id="code"></div></div>
+    <div class="right"><div class="tables" id="tables"></div><div class="count" id="count"></div><div class="msg" id="msg"></div></div>
+  </div>
+</div>
+<script>
+  var mode = 1;
+  function render() {
+    var T = parseInt(document.getElementById('t').value, 10), S = parseInt(document.getElementById('s').value, 10);
+    document.getElementById('tv').textContent = T; document.getElementById('sv').textContent = S;
+    var rt = mode ? 'range(1, tables + 1)' : 'range(tables)', rs = mode ? 'range(1, seats + 1)' : 'range(seats)';
+    var L = ['tables = ' + T, 'seats = ' + S, 'count = 0', 'for table in ' + rt + ':', '    for seat in ' + rs + ':', '        print("Table", table, "Seat", seat)', '        count = count + 1', 'print("Total labels:", count)'];
+    var h = ''; for (var i = 0; i < L.length; i++) h += '<div class="line">' + L[i] + '</div>';
+    document.getElementById('code').innerHTML = h;
+    var g = '', count = 0, start = mode ? 1 : 0, endT = mode ? T + 1 : T, endS = mode ? S + 1 : S;
+    for (var t = start; t < endT; t++) {
+      g += '<div class="tbl"><span class="tname">Table ' + t + '</span>';
+      for (var s = start; s < endS; s++) { g += '<span class="seat' + (t === 0 || s === 0 ? ' bad' : '') + '">T' + t + ' S' + s + '</span>'; count++; }
+      g += '</div>';
+    }
+    document.getElementById('tables').innerHTML = g || '<div style="font-size:13px;color:#6b7785">No labels: with 0 tables the outer loop never runs, so the inner loop never runs either.</div>';
+    document.getElementById('count').textContent = 'Total labels: ' + count;
+    var msg = document.getElementById('msg');
+    if (mode) { msg.className = 'msg'; msg.textContent = T + ' tables × ' + S + ' seats = ' + (T * S) + ' labels, starting at Table 1 Seat 1.'; }
+    else { msg.className = 'msg bad'; msg.textContent = 'range(n) starts at 0, so labels begin at Table 0 Seat 0 (red), and the last table and seat number are never used. The count is right, but the labels are wrong.'; }
+  }
+  document.getElementById('t').addEventListener('input', render); document.getElementById('s').addEventListener('input', render);
+  document.getElementById('m1').addEventListener('click', function () { mode = 1; this.className = 'on'; document.getElementById('m0').className = ''; render(); });
+  document.getElementById('m0').addEventListener('click', function () { mode = 0; this.className = 'on'; document.getElementById('m1').className = ''; render(); });
+  render();
+</script>
+</body>
+</html>

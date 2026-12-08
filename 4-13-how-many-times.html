@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.13 How Many Times?</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { display: flex; align-items: center; padding: 2px 10px 2px 12px; min-height: 32px; }
+  .line .txt { white-space: pre; flex: 1; }
+  .line .lvl { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; color: #9fb3c8; margin-right: 10px; min-width: 92px; text-align: right; }
+  .line input { width: 56px; font-size: 15px; font-family: Consolas, monospace; text-align: center; border: 0; border-radius: 5px; padding: 3px; background: #fff3cd; color: #12263a; font-weight: 700; }
+  .line input.ok { background: #b9e6cb; } .line input.no { background: #f6c3b8; }
+  .line .fb { width: 120px; margin-left: 8px; font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; color: #b9e6cb; }
+  .line .fb.no { color: #f6c3b8; }
+  .ctrl { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ctrl button { padding: 7px 14px; border: 0; border-radius: 14px; background: #1e9e62; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .ctrl button.alt { background: #2f6f9f; }
+  .streak { font-size: 14px; font-weight: 700; margin-left: auto; }
+  .msg { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How Many Times Does Each Line Run?</h1>
+  <p class="sub">Where a line sits decides how often it runs. Type your prediction for each print, then press <strong>Check</strong>. Then try new numbers.</p>
+  <div class="code" id="code"></div>
+  <div class="ctrl"><button id="check">Check</button><button class="alt" id="next">New numbers</button><span class="streak" id="streak"></span></div>
+  <div class="msg" id="msg">Ask of each line: once, once per row, or once per cell?</div>
+</div>
+<script>
+  var R = 2, C = 3, streak = 0, checked = false;
+  var LINES = [
+    { t: function () { return 'print("Begin")'; }, lvl: 'before loops', ans: function () { return 1; }, why: 'Before both loops: once.' },
+    { t: function () { return 'for row in range(' + R + '):'; }, loop: true },
+    { t: function () { return '    print("Start row")'; }, lvl: 'outer body', ans: function () { return R; }, why: 'Outer body: once per row.' },
+    { t: function () { return '    for col in range(' + C + '):'; }, loop: true },
+    { t: function () { return '        print("Cell")'; }, lvl: 'inner body', ans: function () { return R * C; }, why: 'Inner body: ' + R + ' × ' + C + '.' },
+    { t: function () { return 'print("Done")'; }, lvl: 'after loops', ans: function () { return 1; }, why: 'After both loops: once.' }
+  ];
+  function render() {
+    var h = '';
+    for (var i = 0; i < LINES.length; i++) {
+      var L = LINES[i];
+      h += '<div class="line"><span class="txt">' + L.t() + '</span>' + (L.loop ? '' : '<span class="lvl">' + L.lvl + '</span><input type="number" min="0" data-i="' + i + '" aria-label="times for line ' + (i + 1) + '"><span class="fb" id="fb' + i + '"></span>') + '</div>';
+    }
+    document.getElementById('code').innerHTML = h;
+    document.getElementById('streak').textContent = streak ? 'Streak: ' + streak : '';
+    checked = false;
+  }
+  function check() {
+    var ins = document.querySelectorAll('.line input'), right = 0, total = 0;
+    for (var k = 0; k < ins.length; k++) {
+      var i = parseInt(ins[k].getAttribute('data-i'), 10), want = LINES[i].ans(), got = parseInt(ins[k].value, 10), fb = document.getElementById('fb' + i);
+      total++;
+      if (got === want) { right++; ins[k].className = 'ok'; fb.className = 'fb'; fb.textContent = '✓ ' + LINES[i].why; }
+      else { ins[k].className = 'no'; fb.className = 'fb no'; fb.textContent = isNaN(got) ? 'Type a number' : (i === 4 && got === R + C ? 'Multiply, don’t add' : 'Try again'); }
+    }
+    var msg = document.getElementById('msg');
+    if (right === total) { if (!checked) streak++; checked = true; msg.className = 'msg good'; msg.textContent = 'All correct! Before and after run once, the outer body runs ' + R + ' times, and the inner body runs ' + R + ' × ' + C + ' = ' + (R * C) + ' times. Press New numbers.'; }
+    else { msg.className = 'msg'; msg.textContent = right + ' of ' + total + ' correct. The inner body runs once for every pair of row and col values.'; }
+    document.getElementById('streak').textContent = streak ? 'Streak: ' + streak : '';
+  }
+  function next() {
+    var r = R, c = C;
+    while (r === R && c === C) { r = 2 + Math.floor(Math.random() * 4); c = 2 + Math.floor(Math.random() * 4); }
+    R = r; C = c; render();
+    var msg = document.getElementById('msg'); msg.className = 'msg'; msg.textContent = 'New numbers! Predict each line again.';
+  }
+  document.getElementById('check').addEventListener('click', check);
+  document.getElementById('next').addEventListener('click', next);
+  render();
+</script>
+</body>
+</html>
