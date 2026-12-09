@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.16 Boundary Hunt</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .card { flex: 1 1 300px; border: 2px solid #c5d0db; border-radius: 8px; padding: 9px 11px; background: #f7f9fb; }
+  .card.right { border-color: #1e9e62; background: #e8f6ee; }
+  .card.wrong { border-color: #d64933; background: #fbe9e5; }
+  .q { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  pre { margin: 0 0 6px; background: #12263a; color: #ffffff; border-radius: 6px; padding: 6px 9px; font-family: Consolas, "Courier New", monospace; font-size: 13px; white-space: pre; overflow-x: auto; }
+  .note { font-size: 12px; color: #4a5d73; margin-bottom: 6px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .opts button { padding: 5px 11px; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .opts button:disabled { opacity: 0.55; cursor: default; }
+  .opts button.pick { opacity: 1; background: #0b3d91; color: #ffffff; }
+  .fb { font-size: 13px; margin-top: 6px; }
+  .score { margin-top: 10px; font-weight: 700; font-size: 14px; }
+  .again { margin-left: 8px; padding: 4px 10px; border: 1px solid #0b3d91; background: #e0edff; color: #0b3d91; border-radius: 12px; cursor: pointer; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Boundary Hunt: Which Test Exposes the Bug?</h1>
+  <p class="sub">A good test is chosen because it can reveal a specific mistake. Pick the one test that shows the difference.</p>
+  <div class="grid" id="grid"></div>
+  <div class="score" id="score"></div>
+</div>
+<script>
+  var items = [
+ {
+  "q": "Rule: score >= 70 is Pass. The code uses score > 70. Which test exposes the bug?",
+  "o": [
+   "69",
+   "70",
+   "85"
+  ],
+  "a": 1,
+  "ok": "Only 70 gives different answers: Pass by the rule, Review by the code.",
+  "w": {
+   "0": "69 is Review under both rules.",
+   "2": "85 is Pass under both rules."
+  }
+ },
+ {
+  "q": "Rule: age 16 or older may drive. The code uses age > 16. Which test exposes the bug?",
+  "o": [
+   "15",
+   "16",
+   "17"
+  ],
+  "a": 1,
+  "ok": "At 16 the rule says yes but the code says no.",
+  "w": {
+   "0": "15 is \"no\" either way.",
+   "2": "17 is \"yes\" either way."
+  }
+ },
+ {
+  "q": "Rule: orders of $50 or more ship free. The code uses total > 50. Which test exposes the bug?",
+  "o": [
+   "49",
+   "50",
+   "51"
+  ],
+  "a": 1,
+  "ok": "$50 should ship free, but the buggy code charges shipping.",
+  "w": {
+   "0": "$49 pays shipping either way.",
+   "2": "$51 ships free either way."
+  }
+ },
+ {
+  "q": "Rule: for i in range(1, 6) should print 1 to 5. The code uses range(1, 5). Which check exposes it?",
+  "o": [
+   "The first value",
+   "The last value",
+   "Whether it uses i"
+  ],
+  "a": 1,
+  "ok": "The last value: range(1, 5) stops at 4, so 5 is missing.",
+  "w": {
+   "0": "Both start at 1.",
+   "2": "Both use i."
+  }
+ },
+ {
+  "q": "A loop should run while count <= 4, but the code uses count < 4. Which check exposes it?",
+  "o": [
+   "Count the passes",
+   "Check the first value of count",
+   "Check for a colon"
+  ],
+  "a": 0,
+  "ok": "Count the passes: < 4 runs 3 times instead of 4. The last pass is missing.",
+  "w": {
+   "1": "Both versions start at the same value.",
+   "2": "Both have a colon. This is a logic bug, not syntax."
+  }
+ },
+ {
+  "q": "You fixed a bug and the new test passes. What should you do next?",
+  "o": [
+   "Submit it",
+   "Rerun all the old tests",
+   "Delete the old tests"
+  ],
+  "a": 1,
+  "ok": "Regression testing: make sure the fix didn't break anything that used to work.",
+  "w": {
+   "0": "A fix can break something else. Check first.",
+   "2": "Old tests are how you catch new bugs."
+  }
+ }
+];
+  var DONE = 'You test like a programmer!';
+  var picks = [];
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function render() {
+    var h = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], p = picks[i], cls = 'card' + (p === undefined ? '' : (p === it.a ? ' right' : ' wrong'));
+      h += '<div class="' + cls + '"><div class="q">' + it.q + '</div>' + (it.code ? '<pre>' + esc(it.code) + '</pre>' : '') + (it.note ? '<div class="note">' + it.note + '</div>' : '') + '<div class="opts">';
+      for (var k = 0; k < it.o.length; k++) h += '<button data-i="' + i + '" data-k="' + k + '"' + (p !== undefined ? ' disabled' : '') + (p === k ? ' class="pick"' : '') + '>' + esc(it.o[k]) + '</button>';
+      h += '</div>';
+      if (p !== undefined) h += '<div class="fb">' + (p === it.a ? '&#10003; ' + it.ok : '&#10007; ' + (it.w[p] || '') + ' Answer: <strong>' + esc(it.o[it.a]) + '</strong>.') + '</div>';
+      h += '</div>';
+    }
+    document.getElementById('grid').innerHTML = h;
+    var bs = document.querySelectorAll('.opts button');
+    for (var b = 0; b < bs.length; b++) bs[b].addEventListener('click', function () { picks[parseInt(this.getAttribute('data-i'), 10)] = parseInt(this.getAttribute('data-k'), 10); render(); });
+    var done = 0, right = 0;
+    for (var j = 0; j < items.length; j++) if (picks[j] !== undefined) { done++; if (picks[j] === items[j].a) right++; }
+    document.getElementById('score').innerHTML = done < items.length ? 'Answered ' + done + ' of ' + items.length + '.' :
+      right + ' of ' + items.length + ' correct. ' + (right === items.length ? DONE : 'Read the explanations on the red cards.') + '<button class="again" id="again">Try again</button>';
+    var ag = document.getElementById('again'); if (ag) ag.addEventListener('click', function () { picks = []; render(); });
+  }
+  render();
+</script>
+</body>
+</html>

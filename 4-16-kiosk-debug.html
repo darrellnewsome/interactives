@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.16 Debug the Kiosk</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .seg button { padding: 4px 11px; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 12px; margin-right: 3px; }
+  .seg button.on { background: #0b3d91; color: #ffffff; }
+  .ctl input[type=range] { width: 110px; }
+  .val { font-family: Consolas, monospace; font-size: 15px; }
+  .test { padding: 6px 14px; border: 0; border-radius: 14px; background: #1e9e62; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .col { flex: 1 1 300px; }
+  .head { font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 13px; color: #ffffff; }
+  .line { padding: 2px 12px; white-space: pre; min-height: 20px; }
+  .line.run { background: rgba(30, 158, 98, 0.45); }
+  .res { margin-top: 6px; font-family: Consolas, monospace; font-size: 14px; background: #f0f7ff; border: 2px solid #0b3d91; border-radius: 6px; padding: 5px 9px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 10px; }
+  th, td { border: 1px solid #c5d0db; padding: 4px 6px; text-align: center; }
+  th { background: #2f6f9f; color: #ffffff; }
+  .ok { color: #1e9e62; font-weight: 800; } .bad { color: #d64933; font-weight: 800; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Debug the Broken Kiosk</h1>
+  <p class="sub">Another student wrote this decision. It runs with no errors, but some students get the wrong outcome. Choose inputs and press <strong>Test</strong> until you find the case it gets wrong.</p>
+  <div class="ctl">
+    <span>ticket <span class="seg"><button id="ty" class="on">yes</button><button id="tn">no</button></span></span>
+    <span>age <input type="range" id="age" min="12" max="19" value="17"> <span class="val" id="av">17</span></span>
+    <span>permission <span class="seg"><button id="py">yes</button><button id="pn" class="on">no</button></span></span>
+    <button class="test" id="test">Test</button>
+  </div>
+  <div class="row">
+    <div class="col"><div class="head" style="color:#d64933">BROKEN VERSION</div><div class="code" id="c1"></div><div class="res" id="r1"></div></div>
+    <div class="col"><div class="head" style="color:#1e9e62">FIXED VERSION (ticket first)</div><div class="code" id="c2"></div><div class="res" id="r2"></div></div>
+  </div>
+  <table><thead><tr><th>ticket</th><th>age</th><th>perm.</th><th>Should be</th><th>Broken gives</th><th></th></tr></thead><tbody id="log"><tr><td colspan="6" style="color:#6b7785">No tests yet</td></tr></tbody></table>
+  <div class="msg" id="msg">Tip: the broken version only checks age and permission when the ticket is NOT valid. Which students does that hurt?</div>
+</div>
+<script>
+  var st = { t: 'yes', a: 17, p: 'no' }, log = [], found = {};
+  function broken(s) { if (s.t === 'yes') return { o: 'Admitted', l: 1 }; if (s.a < 16 && s.p === 'no') return { o: 'Adult Required', l: 3 }; return { o: 'Denied', l: 5 }; }
+  function fixed(s) { if (s.t !== 'yes') return { o: 'Denied', l: 1 }; if (s.a >= 16) return { o: 'Admitted', l: 3 }; if (s.p === 'yes') return { o: 'Admitted', l: 5 }; return { o: 'Adult Required', l: 7 }; }
+  var BL = ['if ticket_valid == "yes":', '    admitted = admitted + 1', 'elif age < 16 and permission == "no":', '    adult_required = adult_required + 1', 'else:', '    denied = denied + 1'];
+  var FL = ['if ticket_valid != "yes":', '    denied = denied + 1', 'elif age >= 16:', '    admitted = admitted + 1', 'elif permission == "yes":', '    admitted = admitted + 1', 'else:', '    adult_required = adult_required + 1'];
+  function code(id, L, ln) { var h = ''; for (var i = 0; i < L.length; i++) h += '<div class="line' + (i === ln ? ' run' : '') + '">' + L[i].replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>'; document.getElementById(id).innerHTML = h; }
+  function render() {
+    var b = broken(st), f = fixed(st);
+    code('c1', BL, b.l); code('c2', FL, f.l);
+    document.getElementById('r1').textContent = b.o; document.getElementById('r2').textContent = f.o;
+    document.getElementById('av').textContent = st.a;
+  }
+  function seg(a, b, fn) { document.getElementById(a).addEventListener('click', function () { fn(); this.className = 'on'; document.getElementById(b).className = ''; render(); }); }
+  seg('ty', 'tn', function () { st.t = 'yes'; }); seg('tn', 'ty', function () { st.t = 'no'; });
+  seg('py', 'pn', function () { st.p = 'yes'; }); seg('pn', 'py', function () { st.p = 'no'; });
+  document.getElementById('age').addEventListener('input', function () { st.a = parseInt(this.value, 10); render(); });
+  document.getElementById('test').addEventListener('click', function () {
+    var exp = fixed(st).o, got = broken(st).o, ok = exp === got;
+    log.unshift({ t: st.t, a: st.a, p: st.p, exp: exp, got: got, ok: ok }); if (log.length > 5) log.pop();
+    var h = ''; for (var i = 0; i < log.length; i++) h += '<tr><td>' + log[i].t + '</td><td>' + log[i].a + '</td><td>' + log[i].p + '</td><td>' + log[i].exp + '</td><td>' + log[i].got + '</td><td class="' + (log[i].ok ? 'ok' : 'bad') + '">' + (log[i].ok ? '&#10003;' : '&#10007;') + '</td></tr>';
+    document.getElementById('log').innerHTML = h;
+    var msg = document.getElementById('msg');
+    if (!ok) found[st.t === 'yes' ? 'a' : 'b'] = true;
+    var n = (found.a ? 1 : 0) + (found.b ? 1 : 0);
+    if (n === 2) { msg.className = 'msg good'; msg.textContent = 'You found both kinds of wrong cases! The broken version checks the ticket in the wrong way: line 1 admits every valid ticket without checking age or permission, and an invalid ticket can reach the Adult Required branch. Fix: check for an invalid ticket first, then age, then permission.'; }
+    else if (!ok) { msg.className = 'msg good'; msg.textContent = (st.t === 'yes' ? 'Found one! A valid ticket under 16 with no permission is wrongly Admitted: line 1 admits every valid ticket.' : 'Found one! A student with NO ticket gets Adult Required instead of Denied.') + ' There is one more kind of wrong case. Can you find it?'; }
+    else if (n === 0) { msg.className = 'msg'; msg.textContent = 'This case works. Keep testing: try students under 16, with and without a ticket.'; }
+    else { msg.className = 'msg'; msg.textContent = 'This case works. One more kind of wrong case is still hiding. Try changing the ticket.'; }
+  });
+  render();
+</script>
+</body>
+</html>

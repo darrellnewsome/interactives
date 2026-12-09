@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.16 Kiosk Order</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 340px; }
+  .right { flex: 1 1 300px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 14px; color: #ffffff; }
+  .block { display: flex; align-items: center; padding: 2px 8px 2px 12px; background: rgba(47, 111, 159, 0.22); margin: 3px 0; }
+  .block .txt { white-space: pre; flex: 1; line-height: 22px; }
+  .fixed { padding: 2px 12px; white-space: pre; line-height: 22px; }
+  .btns button { width: 30px; height: 26px; margin-left: 4px; border: 0; border-radius: 5px; background: #2f6f9f; color: #ffffff; font-size: 14px; cursor: pointer; }
+  .btns button:disabled { background: #3b4b5c; color: #7f93a8; cursor: default; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid #c5d0db; padding: 4px 6px; text-align: center; }
+  th { background: #2f6f9f; color: #ffffff; }
+  .ok { color: #1e9e62; font-weight: 800; } .bad { color: #d64933; font-weight: 800; }
+  .tc { margin-top: 8px; font-size: 13px; font-weight: 700; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+  .rules { font-size: 12px; margin-top: 8px; color: #4a5d73; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kiosk Order: Which Check Comes First?</h1>
+  <p class="sub">A school event kiosk checks 5 students. The conditions are in the wrong order. Use the arrows until every student gets the right outcome.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="rules"><strong>Rules:</strong> Ticket not valid &rarr; Denied. Valid ticket and age 16+ &rarr; Admitted. Valid ticket, under 16, with permission &rarr; Admitted. Valid ticket, under 16, no permission &rarr; Adult Required.</div>
+    </div>
+    <div class="right">
+      <table><thead><tr><th>ticket</th><th>age</th><th>perm.</th><th>Should be</th><th>Program</th><th></th></tr></thead><tbody id="tests"></tbody></table>
+      <div class="tc" id="tc"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var B = {
+    ticket: { cond: 'ticket_valid != "yes"', out: 'Denied', test: function (s) { return s.t !== 'yes'; } },
+    age: { cond: 'age >= 16', out: 'Admitted', test: function (s) { return s.a >= 16; } },
+    perm: { cond: 'permission == "yes"', out: 'Admitted', test: function (s) { return s.p === 'yes'; } }
+  };
+  var order = ['age', 'perm', 'ticket'];
+  var S = [{ t: 'yes', a: 17, p: 'no' }, { t: 'no', a: 18, p: 'yes' }, { t: 'yes', a: 15, p: 'no' }, { t: 'yes', a: 15, p: 'yes' }, { t: 'yes', a: 16, p: 'no' }];
+  function correct(s) { return s.t !== 'yes' ? 'Denied' : (s.a >= 16 ? 'Admitted' : (s.p === 'yes' ? 'Admitted' : 'Adult Required')); }
+  function run(s) { for (var i = 0; i < order.length; i++) if (B[order[i]].test(s)) return B[order[i]].out; return 'Adult Required'; }
+  function render() {
+    var h = '';
+    for (var i = 0; i < order.length; i++) {
+      var b = B[order[i]];
+      h += '<div class="block"><span class="txt">' + (i === 0 ? 'if ' : 'elif ') + b.cond.replace(/>/g, '&gt;') + ':\n    print("' + b.out + '")</span><span class="btns"><button data-i="' + i + '" data-d="-1"' + (i === 0 ? ' disabled' : '') + '>&#9650;</button><button data-i="' + i + '" data-d="1"' + (i === order.length - 1 ? ' disabled' : '') + '>&#9660;</button></span></div>';
+    }
+    h += '<div class="fixed">else:\n    print("Adult Required")</div>';
+    document.getElementById('code').innerHTML = h;
+    var bs = document.querySelectorAll('.btns button');
+    for (var k = 0; k < bs.length; k++) bs[k].addEventListener('click', function () { var i = parseInt(this.getAttribute('data-i'), 10), j = i + parseInt(this.getAttribute('data-d'), 10), t = order[i]; order[i] = order[j]; order[j] = t; render(); });
+    var rows = '', pass = 0, cnt = { Admitted: 0, Denied: 0, 'Adult Required': 0 };
+    for (var n = 0; n < S.length; n++) {
+      var exp = correct(S[n]), got = run(S[n]), ok = exp === got; if (ok) pass++; cnt[got]++;
+      rows += '<tr><td>' + S[n].t + '</td><td>' + S[n].a + '</td><td>' + S[n].p + '</td><td>' + exp + '</td><td>' + got + '</td><td class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? '&#10003;' : '&#10007;') + '</td></tr>';
+    }
+    document.getElementById('tests').innerHTML = rows;
+    document.getElementById('tc').textContent = 'Admitted ' + cnt.Admitted + ' + Denied ' + cnt.Denied + ' + Adult Required ' + cnt['Adult Required'] + ' = ' + (cnt.Admitted + cnt.Denied + cnt['Adult Required']) + ' (total check)';
+    var msg = document.getElementById('msg');
+    if (pass === S.length) { msg.className = 'msg good'; msg.textContent = 'All 5 correct! The ticket check must come first because an invalid ticket decides the outcome no matter what. Each elif is only reached if everything above it was FALSE.'; }
+    else { msg.className = 'msg'; msg.textContent = pass + ' of 5 correct. Look at the student with no ticket. Which rule should decide their outcome no matter what else is true?'; }
+  }
+  render();
+</script>
+</body>
+</html>
