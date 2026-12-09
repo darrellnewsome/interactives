@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.14 How Often?</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 15px; color: #ffffff; }
+  .line { display: flex; align-items: center; padding: 2px 10px 2px 12px; min-height: 32px; }
+  .line .txt { white-space: pre; flex: 1; }
+  .line .lvl { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; color: #9fb3c8; margin-right: 10px; min-width: 92px; text-align: right; }
+  .line input { width: 56px; font-size: 15px; font-family: Consolas, monospace; text-align: center; border: 0; border-radius: 5px; padding: 3px; background: #fff3cd; color: #12263a; font-weight: 700; }
+  .line input.ok { background: #b9e6cb; } .line input.no { background: #f6c3b8; }
+  .line .fb { width: 120px; margin-left: 8px; font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; color: #b9e6cb; }
+  .line .fb.no { color: #f6c3b8; }
+  .ctrl { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ctrl button { padding: 7px 14px; border: 0; border-radius: 14px; background: #1e9e62; color: #ffffff; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .ctrl button.alt { background: #2f6f9f; }
+  .streak { font-size: 14px; font-weight: 700; margin-left: auto; }
+  .msg { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How Often Does Each Line Run?</h1>
+  <p class="sub">The loop runs once for each score in the list. Type how many times each print runs, then press <strong>Check</strong>. Then try new scores.</p>
+  <div id="data" style="font-size:14px;font-weight:700;margin-bottom:8px"></div>
+  <div class="code" id="code"></div>
+  <div class="ctrl"><button id="check">Check</button><button class="alt" id="next">New scores</button><span class="streak" id="streak"></span></div>
+  <div class="msg" id="msg">Ask of each line: once, every pass, or only some passes?</div>
+</div>
+<script>
+  var DATA = [82, 64, 91, 70, 55], streak = 0, checked = false;
+  function nT() { var c = 0; for (var i = 0; i < DATA.length; i++) if (DATA[i] >= 70) c++; return c; }
+  var LINES = [
+    { t: function () { return 'print("Start")'; }, lvl: 'before loop', ans: function () { return 1; }, why: 'Before the loop: once.' },
+    { t: function () { return 'for score in scores:'; }, loop: true },
+    { t: function () { return '    print("Checking")'; }, lvl: 'loop, not in if', ans: function () { return DATA.length; }, why: 'Every pass: ' + DATA.length + '.' },
+    { t: function () { return '    if score >= 70:'; }, loop: true },
+    { t: function () { return '        print("Pass")'; }, lvl: 'inside if', ans: function () { return nT(); }, why: 'TRUE passes only.' },
+    { t: function () { return '    else:'; }, loop: true },
+    { t: function () { return '        print("Review")'; }, lvl: 'inside else', ans: function () { return DATA.length - nT(); }, why: 'FALSE passes only.' },
+    { t: function () { return 'print("Done")'; }, lvl: 'after loop', ans: function () { return 1; }, why: 'After the loop: once.' }
+  ];
+  function render() {
+    var h = '';
+    for (var i = 0; i < LINES.length; i++) {
+      var L = LINES[i];
+      h += '<div class="line"><span class="txt">' + L.t() + '</span>' + (L.loop ? '' : '<span class="lvl">' + L.lvl + '</span><input type="number" min="0" data-i="' + i + '" aria-label="times for line ' + (i + 1) + '"><span class="fb" id="fb' + i + '"></span>') + '</div>';
+    }
+    document.getElementById('code').innerHTML = h;
+    document.getElementById('data').innerHTML = 'scores = [' + DATA.join(', ') + ']';
+    document.getElementById('streak').textContent = streak ? 'Streak: ' + streak : '';
+    checked = false;
+  }
+  function check() {
+    var ins = document.querySelectorAll('.line input'), right = 0, total = 0;
+    for (var k = 0; k < ins.length; k++) {
+      var i = parseInt(ins[k].getAttribute('data-i'), 10), want = LINES[i].ans(), got = parseInt(ins[k].value, 10), fb = document.getElementById('fb' + i);
+      total++;
+      if (got === want) { right++; ins[k].className = 'ok'; fb.className = 'fb'; fb.textContent = '✓ ' + LINES[i].why; }
+      else { ins[k].className = 'no'; fb.className = 'fb no'; fb.textContent = isNaN(got) ? 'Type a number' : (i === 4 && got === DATA.length ? 'Only TRUE passes' : 'Try again'); }
+    }
+    var msg = document.getElementById('msg');
+    if (right === total) { if (!checked) streak++; checked = true; msg.className = 'msg good'; msg.textContent = 'All correct! Pass + Review = ' + nT() + ' + ' + (DATA.length - nT()) + ' = ' + DATA.length + ', the number of passes. Every pass takes exactly one branch. Press New scores.'; }
+    else { msg.className = 'msg'; msg.textContent = right + ' of ' + total + ' correct. Count the scores that are 70 or more: those are the TRUE passes.'; }
+    document.getElementById('streak').textContent = streak ? 'Streak: ' + streak : '';
+  }
+  function next() {
+    var n = 3 + Math.floor(Math.random() * 4); DATA = [];
+    for (var i = 0; i < n; i++) DATA.push(Math.random() < 0.15 ? 70 : 40 + Math.floor(Math.random() * 60));
+    render();
+    var msg = document.getElementById('msg'); msg.className = 'msg'; msg.textContent = 'New scores! Watch for a score of exactly 70.';
+  }
+  document.getElementById('check').addEventListener('click', check);
+  document.getElementById('next').addEventListener('click', next);
+  render();
+</script>
+</body>
+</html>

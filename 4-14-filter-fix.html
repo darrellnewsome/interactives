@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.14 Fix the Filter</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 360px; }
+  .right { flex: 1 1 230px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 14px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 22px; }
+  .line .n { color: #7f93a8; display: inline-block; width: 20px; }
+  .fixes { margin-top: 10px; background: #f0f7ff; border: 2px solid #0b3d91; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .fixes div { margin: 5px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  select { font-size: 13px; padding: 3px; border: 1px solid #0b3d91; border-radius: 5px; }
+  .lbl { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .out { background: #12263a; color: #ffffff; border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 14px; min-height: 40px; }
+  .goal { font-size: 13px; margin: 8px 0; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #fff3cd; border: 2px solid #e09a24; }
+  .msg.good { background: #dff0d8; border-color: #1e9e62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fix the Filter</h1>
+  <p class="sub">The program reads <code>4, -2, 7, 0, 3</code>. It should add up <strong>only the positive values</strong> and count how many values were <strong>skipped</strong>. It has 3 bugs.</p>
+  <div class="row">
+    <div class="left">
+      <div class="code" id="code"></div>
+      <div class="fixes">
+        <strong>Fix switches</strong>
+        <div><span>total = 0</span><select id="fT"><option value="in">inside the loop (as written)</option><option value="before">before the loop</option></select></div>
+        <div><span>skipped = skipped + 1</span><select id="fS"><option value="if">under the if (as written)</option><option value="else">under an else</option></select></div>
+        <div><span>total = total + value</span><select id="fA"><option value="loop">in the loop, not in the if (as written)</option><option value="if">inside the if</option></select></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="lbl">Output</div>
+      <div class="out" id="out"></div>
+      <div class="goal">Should print: <code>Total: 14 Skipped: 2</code></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script>
+  var DATA = [4, -2, 7, 0, 3];
+  var fT = document.getElementById('fT'), fS = document.getElementById('fS'), fA = document.getElementById('fA');
+  function render() {
+    var L = ['skipped = 0'];
+    if (fT.value === 'before') L.push('total = 0');
+    L.push('for i in range(5):');
+    if (fT.value === 'in') L.push('    total = 0');
+    L.push('    value = float(input("Value: "))');
+    L.push('    if value > 0:');
+    if (fA.value === 'if') L.push('        total = total + value');
+    if (fS.value === 'if') L.push('        skipped = skipped + 1');
+    if (fS.value === 'else') { L.push('    else:'); L.push('        skipped = skipped + 1'); }
+    if (fA.value === 'loop') L.push('    total = total + value');
+    L.push('print("Total:", total, "Skipped:", skipped)');
+    var h = '';
+    for (var i = 0; i < L.length; i++) h += '<div class="line"><span class="n">' + (i + 1) + '</span>' + L[i].replace(/>/g, '&gt;') + '</div>';
+    document.getElementById('code').innerHTML = h;
+    var total = 0, skipped = 0;
+    for (var k = 0; k < DATA.length; k++) {
+      var v = DATA[k];
+      if (fT.value === 'in') total = 0;
+      if (v > 0) { if (fA.value === 'if') total += v; if (fS.value === 'if') skipped++; }
+      else if (fS.value === 'else') skipped++;
+      if (fA.value === 'loop') total += v;
+    }
+    var outTxt = 'Total: ' + total + ' Skipped: ' + skipped;
+    document.getElementById('out').textContent = outTxt;
+    var fixed = (fT.value === 'before' ? 1 : 0) + (fS.value === 'else' ? 1 : 0) + (fA.value === 'if' ? 1 : 0);
+    var msg = document.getElementById('msg');
+    if (outTxt === 'Total: 14 Skipped: 2') { msg.className = 'msg good'; msg.textContent = 'Fixed! total starts once before the loop, adds only inside the if, and skipped counts only in the else.'; }
+    else {
+      msg.className = 'msg';
+      var hint = fT.value === 'in' ? 'The total only remembers the last value. How often should total = 0 run?' :
+        (fA.value === 'loop' ? 'The total includes -2 and 0. Should every value be added, or only some?' : 'skipped counts the positive values. Which branch is for values that are skipped?');
+      msg.textContent = fixed + ' of 3 bugs fixed. ' + hint;
+    }
+  }
+  fT.addEventListener('change', render); fS.addEventListener('change', render); fA.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>

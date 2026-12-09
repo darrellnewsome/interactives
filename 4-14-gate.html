@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4.14 Gate a Loop</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #16304d; background: #ffffff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #0b3d91; }
+  .sub { font-size: 14px; margin: 0 0 10px; color: #4a5d73; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .seg button { padding: 5px 12px; border: 2px solid #0b3d91; background: #ffffff; color: #0b3d91; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 12px; margin-right: 4px; }
+  .seg button.on { background: #0b3d91; color: #ffffff; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .left { flex: 1 1 340px; }
+  .right { flex: 1 1 230px; }
+  .code { background: #12263a; border-radius: 8px; padding: 6px 0; font-family: Consolas, "Courier New", monospace; font-size: 14px; color: #ffffff; }
+  .line { padding: 3px 12px; white-space: pre; min-height: 22px; }
+  .line.run { background: rgba(30, 158, 98, 0.45); }
+  .line.dim { color: #7f93a8; }
+  .lbl { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .out { background: #12263a; color: #ffffff; border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 14px; min-height: 110px; }
+  .msg { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #dff0d8; border: 2px solid #1e9e62; }
+  .msg.bad { background: #fbe9e5; border-color: #d64933; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gate a Loop: Only Registered Students See Sessions</h1>
+  <p class="sub">Here the <code>if</code> decides whether the loop runs <strong>at all</strong>. Try both answers, then try moving the loop outside the <code>if</code>.</p>
+  <div class="ctl">
+    <span>registered = <span class="seg"><button id="yes" class="on">"yes"</button><button id="no">"no"</button></span></span>
+    <span>Loop placement: <span class="seg"><button id="inside" class="on">inside the if</button><button id="outside">after the if / else</button></span></span>
+  </div>
+  <div class="row">
+    <div class="left"><div class="code" id="code"></div></div>
+    <div class="right"><div class="lbl">Output</div><div class="out" id="out"></div><div class="msg" id="msg"></div></div>
+  </div>
+</div>
+<script>
+  var reg = 'yes', place = 'inside';
+  function render() {
+    var yes = reg === 'yes', L = [];
+    L.push({ t: 'registered = "' + reg + '"' });
+    L.push({ t: 'if registered == "yes":' });
+    if (place === 'inside') {
+      L.push({ t: '    for session in range(1, 4):', r: yes });
+      L.push({ t: '        print("Session", session)', r: yes });
+      L.push({ t: 'else:' });
+      L.push({ t: '    print("Register first")', r: !yes });
+    } else {
+      L.push({ t: '    print("Welcome!")', r: yes });
+      L.push({ t: 'else:' });
+      L.push({ t: '    print("Register first")', r: !yes });
+      L.push({ t: 'for session in range(1, 4):', r: true });
+      L.push({ t: '    print("Session", session)', r: true });
+    }
+    L.push({ t: 'print("Goodbye")', r: true });
+    var h = '';
+    for (var i = 0; i < L.length; i++) h += '<div class="line' + (L[i].r === true ? ' run' : (L[i].r === false ? ' dim' : '')) + '">' + L[i].t + '</div>';
+    document.getElementById('code').innerHTML = h;
+    var out = [];
+    if (place === 'inside') { if (yes) { for (var s = 1; s < 4; s++) out.push('Session ' + s); } else out.push('Register first'); }
+    else { out.push(yes ? 'Welcome!' : 'Register first'); for (var k = 1; k < 4; k++) out.push('Session ' + k); }
+    out.push('Goodbye');
+    document.getElementById('out').innerHTML = out.join('<br>');
+    var msg = document.getElementById('msg');
+    if (place === 'outside' && !yes) { msg.className = 'msg bad'; msg.textContent = 'Problem! The loop is outside the if, so an unregistered student still sees all 3 sessions.'; }
+    else if (place === 'outside') { msg.className = 'msg bad'; msg.textContent = 'Looks fine for "yes", but the loop is no longer controlled by the if. Now try "no".'; }
+    else if (yes) { msg.className = 'msg'; msg.textContent = 'The if is TRUE, so the loop runs 3 times. "Goodbye" is unindented, so it runs either way.'; }
+    else { msg.className = 'msg'; msg.textContent = 'The if is FALSE, so the whole loop is skipped. The else runs instead, then "Goodbye".'; }
+  }
+  function seg(a, b, fn) { document.getElementById(a).addEventListener('click', function () { fn(); this.className = 'on'; document.getElementById(b).className = ''; render(); }); }
+  seg('yes', 'no', function () { reg = 'yes'; }); seg('no', 'yes', function () { reg = 'no'; });
+  seg('inside', 'outside', function () { place = 'inside'; }); seg('outside', 'inside', function () { place = 'outside'; });
+  render();
+</script>
+</body>
+</html>
