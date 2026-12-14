@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semester Exam Review</title>
+<style>
+:root{
+  --bg:#f4f7f9; --card:#ffffff; --ink:#1a2530; --muted:#5b6b78; --line:#d5dfe6;
+  --accent:#1f5c7a; --accent-ink:#ffffff; --accent-soft:#e3eef4;
+  --good:#1e7a46; --good-soft:#e2f4ea; --bad:#b3362c; --bad-soft:#fbe7e5; --code:#f1f4f7;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11181e; --card:#1a242c; --ink:#e6edf2; --muted:#9db0bf; --line:#2d3b46;
+    --accent:#5fa8cc; --accent-ink:#0d1a22; --accent-soft:#1d3442;
+    --good:#5cc98a; --good-soft:#163526; --bad:#f08a80; --bad-soft:#3b1d1a; --code:#121a20;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+header .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+header h1{margin:4px 0 4px;font-size:30px;line-height:1.15}
+header p{margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:20px}
+.label{font-weight:700;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:13px 22px;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+.btn.secondary{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 0}
+.progress>div{height:100%;background:var(--accent);width:0;transition:width .25s}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
+.tag{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;border-radius:6px;padding:3px 9px}
+.stem{font-size:19px;font-weight:600;margin:12px 0 12px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:15px/1.45 ui-monospace,Consolas,Menlo,monospace;overflow-x:auto;margin:0 0 14px;white-space:pre}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:13px 14px;font:inherit;cursor:pointer;min-height:52px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .l{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;display:grid;place-items:center;font-size:14px}
+.opt.correct{border-color:var(--good);background:var(--good-soft)}
+.opt.correct .l{background:var(--good);color:var(--card)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.wrong .l{background:var(--bad);color:var(--card)}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;border-left:5px solid}
+.fb.good{background:var(--good-soft);border-color:var(--good)}
+.fb.bad{background:var(--bad-soft);border-color:var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.next{margin-top:16px;display:flex;justify-content:flex-end}
+.big{font-size:48px;font-weight:800;line-height:1;margin:4px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0}
+td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:14px;font-weight:600}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;min-width:80px}
+.bar>div{height:100%;background:var(--accent)}
+ul.miss{margin:6px 0 0;padding-left:20px}
+.note{color:var(--muted);font-size:14px;margin-top:10px}
+.copied{color:var(--good);font-weight:700}
+textarea{width:100%;min-height:150px;margin-top:10px;font:14px ui-monospace,Consolas,monospace;border-radius:10px;border:1px solid var(--line);background:var(--code);color:var(--ink);padding:10px}
+.hidden{display:none}
+@media (max-width:480px){header h1{font-size:25px}.card{padding:16px}.stem{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Computational Thinking</div>
+    <h1>Semester Exam Review</h1>
+    <p>Practice questions for Units 1–4. You get feedback after every answer.</p>
+  </header>
+
+  <section class="card" id="setup">
+    <p class="label">1. Choose what to practice</p>
+    <div class="chips" id="unitChips"></div>
+    <p class="label">2. How many questions?</p>
+    <div class="chips" id="lenChips"></div>
+    <button class="btn" id="startBtn">Start review</button>
+    <p class="note">Binary, image-size, Boolean, and loop questions are generated fresh each round, so you can practice again and again.</p>
+  </section>
+
+  <section class="card hidden" id="quiz">
+    <div class="meta"><span id="qCount"></span><span id="qScore"></span></div>
+    <div class="progress"><div id="bar"></div></div>
+    <div style="margin-top:16px"><span class="tag" id="qUnit"></span></div>
+    <div class="stem" id="qStem"></div>
+    <pre id="qCode" class="hidden"></pre>
+    <div class="opts" id="qOpts"></div>
+    <div id="qFb"></div>
+    <div class="next"><button class="btn hidden" id="nextBtn">Next</button></div>
+  </section>
+
+  <section class="card hidden" id="done">
+    <p class="label" style="margin:0">Your score</p>
+    <div class="big" id="finalPct"></div>
+    <div id="finalLine" style="color:var(--muted)"></div>
+    <table><thead><tr><th>Unit</th><th>Correct</th><th style="width:40%"></th></tr></thead><tbody id="unitRows"></tbody></table>
+    <div id="missWrap"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="copyBtn">Copy my report</button>
+      <button class="btn secondary" id="againBtn">Practice again</button>
+      <span id="copyMsg" class="copied"></span>
+    </div>
+    <p class="note">Paste your report into the Schoology assignment. No name or personal information is saved on this page.</p>
+    <textarea id="reportBox" class="hidden" readonly aria-label="Report text"></textarea>
+  </section>
+</div>
+
+<script>
+const UNIT_NAMES={1:"Unit 1 — Foundations",2:"Unit 2 — Binary & Logic",3:"Unit 3 — Data Collection",4:"Unit 4 — Program Flow"};
+// Fixed question bank: {u, topic, stem, code, opts, a, why}
+const BANK=[{"u":1,"topic":"Abstraction","stem":"A designer removes \"student hair color\" from a field-trip cost program because it does not change the total. Which skill is this?","code":null,"opts":["Decomposition","Abstraction","Pattern recognition","Automation"],"a":1,"why":"Abstraction keeps the details that matter and removes the ones that do not affect the result."},{"u":1,"topic":"Requirements vs. preferences","stem":"Which statement is a PREFERENCE, not a requirement?","code":null,"opts":["The system must save each order.","The system must display the total.","The page should use a fun font.","The system must accept a quantity."],"a":2,"why":"A requirement can be proven done or not done. A font that is \"fun\" is a matter of taste, so it is a preference."},{"u":1,"topic":"Tracing pseudocode","stem":"Trace the pseudocode. What is the final output?","code":"SET coins = 20\nSET coins = coins - 5\nSET coins = coins / 3\nOUTPUT coins","opts":["5","6.67","15","20"],"a":0,"why":"coins = 20, then 20 - 5 = 15, then 15 / 3 = 5."},{"u":1,"topic":"Input / Process / Output","stem":"A tip calculator asks for the bill amount and tip percent, multiplies them, and shows the tip. Which item is an OUTPUT?","code":null,"opts":["The bill amount","The tip percent","Multiplying the bill by the percent","The tip amount shown on the screen"],"a":3,"why":"Output is the result shown. The bill and percent are inputs; multiplying is the process."},{"u":1,"topic":"Testing and retesting","stem":"A programmer fixes a bug that made one test fail. What should happen next?","code":null,"opts":["Delete the old tests","Rerun the failed test and the earlier passing tests","Stop testing","Add new features"],"a":1,"why":"A fix can break something that used to work, so rerun the failed test AND the tests that passed before."},{"u":2,"topic":"Binary to decimal","stem":"What is the decimal value of the binary number 00011100?","code":null,"opts":["14","24","28","56"],"a":2,"why":"00011100 = 16 + 8 + 4 = 28."},{"u":2,"topic":"Decimal to binary","stem":"Which 8-bit binary number equals decimal 19?","code":null,"opts":["00010010","00010011","00011001","11001000"],"a":1,"why":"19 = 16 + 2 + 1, so the 16, 2, and 1 places are 1: 00010011."},{"u":2,"topic":"Boolean expressions","stem":"Evaluate: NOT (True AND False)","code":null,"opts":["True","False","0","Undefined"],"a":0,"why":"Parentheses first: True AND False = False. NOT False = True."},{"u":2,"topic":"Image file size","stem":"A 10 × 20 image uses 1 bit per pixel. How large is the file in BYTES?","code":null,"opts":["20 bytes","25 bytes","200 bytes","1,600 bytes"],"a":1,"why":"10 × 20 × 1 = 200 bits. 200 ÷ 8 = 25 bytes."},{"u":2,"topic":"Lossless vs. lossy","stem":"For which file is LOSSY compression acceptable?","code":null,"opts":["A computer program","A bank statement","A photo posted online","An essay you will turn in"],"a":2,"why":"Lossy drops small details people will not notice. Programs and documents must be restored exactly, so they need lossless."},{"u":3,"topic":"Data minimization","stem":"A team is studying how long students wait in the lunch line. Which field should they LEAVE OUT?","code":null,"opts":["Wait time in minutes","Date","Lunch period","Student's home address"],"a":3,"why":"Data minimization: collect only the fields that answer the question. A home address does not help and puts privacy at risk."},{"u":3,"topic":"Primary vs. secondary data","stem":"Attendance records collected by the front office last year are an example of:","code":null,"opts":["Primary data","Secondary data","A direct identifier","A sensor reading"],"a":1,"why":"Secondary data was collected earlier by someone else for a different purpose."},{"u":3,"topic":"Identifiers and privacy","stem":"ZIP code, age, and grade level do not name anyone, but together they could point to one student. These are called:","code":null,"opts":["Quasi-identifiers","Direct identifiers","Summary totals","Primary data"],"a":0,"why":"Quasi-identifiers can re-identify someone when combined, so they need protection too."},{"u":3,"topic":"Sensors and automated data","stem":"Which is a WEAKNESS of automated (sensor) data collection?","code":null,"opts":["It is slow","It has no timestamps","Hardware can fail, so data can look clean and still be wrong","It always needs a person watching"],"a":2,"why":"Sensors are fast and timestamped, but a broken sensor can quietly record bad values."},{"u":3,"topic":"Validating data","stem":"Almost every row in a dataset fails a new validation check. What should you suspect first?","code":null,"opts":["Every person entered bad data","The check (rule) itself is wrong","The chart colors","The file name"],"a":1,"why":"If almost everything fails, the rule is the likely problem. If only a few rows fail, suspect those rows."},{"u":4,"topic":"Flowchart symbols","stem":"In a flowchart, what does a DIAMOND represent?","code":null,"opts":["Start or end","Input or output","A process","A decision"],"a":3,"why":"A diamond asks a Yes/No question and branches."},{"u":4,"topic":"AND / OR conditions","stem":"A museum gives free entry if is_member OR is_child. A visitor has is_member = FALSE and is_child = TRUE. What happens?","code":null,"opts":["Free entry, because OR needs at least one TRUE","No free entry, because is_member is FALSE","No free entry, because both must be TRUE","The program cannot decide"],"a":0,"why":"OR is TRUE when at least one condition is TRUE."},{"u":4,"topic":"ELSE IF chains","stem":"What is the output when speed = 70?","code":"IF speed >= 30 THEN\n    OUTPUT \"Fast\"\nELSE IF speed >= 60 THEN\n    OUTPUT \"Very fast\"\nELSE\n    OUTPUT \"Slow\"\nEND IF","opts":["\"Fast\"","\"Very fast\"","\"Slow\"","Both \"Fast\" and \"Very fast\""],"a":0,"why":"The chain stops at the FIRST TRUE condition. 70 >= 30 is TRUE, so it outputs \"Fast\" and never checks the next line. (This is a bug: the larger cutoff should be checked first.)"},{"u":4,"topic":"WHILE loop tracing","stem":"What is the final output?","code":"SET total = 0\nSET n = 1\nWHILE n <= 3\n    SET total = total + n\n    SET n = n + 1\nEND WHILE\nOUTPUT total","opts":["3","4","6","10"],"a":2,"why":"total = 0 + 1 = 1, then 1 + 2 = 3, then 3 + 3 = 6. When n becomes 4 the loop ends."},{"u":4,"topic":"WHILE loops","stem":"count starts at 10. How many times does the body of WHILE count < 5 run?","code":null,"opts":["0 times","1 time","5 times","Forever"],"a":0,"why":"A WHILE loop checks the condition BEFORE the body. 10 < 5 is FALSE, so the body never runs."},{"u":1,"topic":"Defining the problem","stem":"A school asks for a new lunch-ordering system. What should happen FIRST?","code":null,"opts":["Start coding","Define the problem, users, scope, and requirements","Pick the colors","Add every possible feature"],"a":1,"why":"Define the problem before you build, so you know who it is for and what it must do."},{"u":1,"topic":"Variables","stem":"Which is the BEST variable name for the number of tickets sold?","code":null,"opts":["x","t","tickets_sold","thing"],"a":2,"why":"Meaningful names make pseudocode and code easier to read and debug."},{"u":1,"topic":"Bugs vs. unsupported cases","stem":"An ATM program starts with a 50.00 balance, allows an 80.00 withdrawal, and shows -30.00. The math is correct. What does this reveal?","code":null,"opts":["The computer is broken","A missing requirement (unsupported case)","A spelling error","An irrelevant variable"],"a":1,"why":"The calculation works, but the design has no rule for insufficient funds yet. That is an unsupported case."},{"u":2,"topic":"Bits and patterns","stem":"How many different patterns can 3 bits make?","code":null,"opts":["3","6","8","9"],"a":2,"why":"Each bit doubles the patterns: 2 × 2 × 2 = 2³ = 8."},{"u":2,"topic":"Logic gates","stem":"Which logic gate outputs True ONLY when both inputs are True?","code":null,"opts":["AND","OR","NOT","None of these gates"],"a":0,"why":"AND needs all inputs True."},{"u":2,"topic":"Error detection","stem":"The sender's checksum is 112 and the receiver's is 109. What should happen next?","code":null,"opts":["Accept the data","Request that the data be sent again","Change the checksum to 112","Compress the data"],"a":1,"why":"A mismatch means an error was detected. A checksum cannot fix it, so the data is retransmitted."},{"u":3,"topic":"Data questions","stem":"Which data question is clear and MEASURABLE?","code":null,"opts":["Are the buses good?","How many students ride each bus route each morning this week?","Why do students dislike the bus?","How can buses improve?"],"a":1,"why":"A strong data question says exactly what to count and when."},{"u":3,"topic":"Identifiers and privacy","stem":"Who should see individual survey responses that include student names?","code":null,"opts":["The public","All students","Only staff whose task requires it","Anyone with the link"],"a":2,"why":"Access should match the purpose. Detailed data goes only to people who need it."},{"u":3,"topic":"Sensors and automated data","stem":"Why compare an odd sensor reading with a second source?","code":null,"opts":["To make the chart look better","To confirm whether the reading is real before deciding what to do","To delete it faster","To make the file smaller"],"a":1,"why":"Check the cause first. Never delete or trust an odd reading automatically."},{"u":4,"topic":"Sentinels","stem":"A program keeps reading prices until the user types 0. What is the 0 called?","code":null,"opts":["An accumulator","A counter","A sentinel value","A boundary test"],"a":2,"why":"A sentinel is a special value that means \"stop.\" It is not treated as real data."},{"u":4,"topic":"Debugging","stem":"A program's output is wrong. What is the BEST first step?","code":null,"opts":["Guess and change the last line","Trace and find the first mismatch between expected and actual","Add another loop","Delete the program"],"a":1,"why":"Tracing shows exactly where the values first go wrong."},{"u":4,"topic":"Flowchart symbols","stem":"Which flowchart symbol shows START or END?","code":null,"opts":["Oval","Diamond","Parallelogram","Rectangle"],"a":0,"why":"Oval = start/end, parallelogram = input/output, rectangle = process, diamond = decision."}];
+
+// ---------- generated questions
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const b8=n=>n.toString(2).padStart(8,"0");
+const rev=s=>s.split("").reverse().join("");
+function withOpts(correct,distractors){
+  const seen=new Set([String(correct)]),d=[];
+  for(const x of distractors){const s=String(x);if(!seen.has(s)){seen.add(s);d.push(s)}if(d.length===3)break}
+  const opts=shuffle([String(correct),...d]);return {opts,a:opts.indexOf(String(correct))};
+}
+function placeSum(n){return [128,64,32,16,8,4,2,1].filter(p=>n&p).join(" + ")}
+const GEN={
+  binToDec(){
+    let n;do{n=rnd(5,250)}while(n.toString(2).split("1").length<3);
+    const hi=1<<(n.toString(2).length-1);
+    const d=[parseInt(rev(b8(n)),2),n-hi,n+1,n-1,n+2];
+    return {u:2,topic:"Binary to decimal",stem:`What is the decimal value of the binary number ${b8(n)}?`,...withOpts(n,d),
+      why:`Add the place values that have a 1: ${placeSum(n)} = ${n}.`};
+  },
+  decToBin(){
+    let n;do{n=rnd(5,200)}while(n.toString(2).split("1").length<3);
+    const d=[b8(n+1),b8(n-1),rev(b8(n)),b8(n^4),b8(n^16)];
+    return {u:2,topic:"Decimal to binary",stem:`Which 8-bit binary number equals decimal ${n}?`,...withOpts(b8(n),d),
+      why:`${n} = ${placeSum(n)}, so those places are 1: ${b8(n)}.`};
+  },
+  imgBytes(){
+    const w=pick([8,16,24,32,40]),h=pick([4,5,8,10,12,16,20]),bpp=pick([1,8]);
+    const bits=w*h*bpp,bytes=bits/8,f=n=>n.toLocaleString("en-US");
+    return {u:2,topic:"Image file size",stem:`A ${w} × ${h} image uses ${bpp} bit${bpp>1?"s":""} per pixel. How large is the file in BYTES?`,
+      ...withOpts(f(bytes)+" bytes",[f(bits)+" bytes",f(w*h)+" bytes",f(bytes*2)+" bytes",f(Math.max(1,bytes/2))+" bytes"]),
+      why:`${w} × ${h} × ${bpp} = ${f(bits)} bits. ${f(bits)} ÷ 8 = ${f(bytes)} bytes.`};
+  },
+  boolEval(){
+    const T=v=>v?"True":"False",A=Math.random()<.5,B=Math.random()<.5,C=Math.random()<.5;
+    const forms=[
+      [`${T(A)} AND (${T(B)} OR ${T(C)})`,A&&(B||C),`(${T(B)} OR ${T(C)}) = ${T(B||C)}, then ${T(A)} AND ${T(B||C)} = ${T(A&&(B||C))}.`],
+      [`NOT (${T(A)} AND ${T(B)})`,!(A&&B),`${T(A)} AND ${T(B)} = ${T(A&&B)}, then NOT ${T(A&&B)} = ${T(!(A&&B))}.`],
+      [`(${T(A)} OR ${T(B)}) AND NOT ${T(C)}`,(A||B)&&!C,`(${T(A)} OR ${T(B)}) = ${T(A||B)}; NOT ${T(C)} = ${T(!C)}; ${T(A||B)} AND ${T(!C)} = ${T((A||B)&&!C)}.`],
+      [`NOT ${T(A)} OR ${T(B)}`,!A||B,`NOT comes first: NOT ${T(A)} = ${T(!A)}, then ${T(!A)} OR ${T(B)} = ${T(!A||B)}.`]];
+    const [e,r,w]=pick(forms);
+    return {u:2,topic:"Boolean expressions",stem:`Evaluate: ${e}`,opts:["True","False"],a:r?0:1,why:w+" Order: parentheses → NOT → AND → OR."};
+  },
+  nested(){
+    let a,b;do{a=rnd(2,6);b=rnd(2,6)}while(a===b||a*b===a+b);
+    return {u:4,topic:"Nested loops",stem:`An outer loop runs ${a} times. Inside it, an inner loop runs ${b} times. How many times does the inner loop's body run in total?`,
+      ...withOpts(a*b,[a+b,a,b,a*b+1]),why:`Nested loops multiply: ${a} × ${b} = ${a*b}.`};
+  },
+  whileCount(){
+    const s=rnd(0,3),e=s+rnd(2,5),lt=Math.random()<.5,runs=lt?e-s:e-s+1;
+    return {u:4,topic:"WHILE loop tracing",stem:"How many times does this loop output a number?",
+      code:`SET count = ${s}\nWHILE count ${lt?"<":"<="} ${e}\n    OUTPUT count\n    SET count = count + 1\nEND WHILE`,
+      ...withOpts(runs,[runs-1,runs+1,"It never stops",runs+2]),
+      why:`It outputs ${Array.from({length:runs},(_,i)=>s+i).join(", ")}. When count becomes ${s+runs}, the condition ${s+runs} ${lt?"<":"<="} ${e} is False and the loop ends.`};
+  },
+};
+const GEN_BY_UNIT={2:["binToDec","decToBin","imgBytes","boolEval"],4:["nested","whileCount"]};
+
+// ---------- state
+let units=new Set([1,2,3,4]),len=20,round=[],i=0,score=0,results=[];
+const $=id=>document.getElementById(id);
+function chip(parent,label,pressed,on){const b=document.createElement("button");b.className="chip";b.textContent=label;b.setAttribute("aria-pressed",pressed);b.onclick=()=>on(b);parent.appendChild(b);return b}
+function buildSetup(){
+  const uc=$("unitChips");uc.innerHTML="";
+  const all=chip(uc,"All units",true,()=>{units=new Set([1,2,3,4]);sync()});
+  const us=[1,2,3,4].map(u=>chip(uc,"Unit "+u,false,()=>{
+    if(units.size===4)units=new Set();units.has(u)?units.delete(u):units.add(u);if(!units.size)units=new Set([1,2,3,4]);sync()}));
+  function sync(){const allOn=units.size===4;all.setAttribute("aria-pressed",allOn);us.forEach((b,k)=>b.setAttribute("aria-pressed",!allOn&&units.has(k+1)))}
+  const lc=$("lenChips");lc.innerHTML="";
+  const ls=[10,20,30].map(n=>chip(lc,n+" questions",n===len,()=>{len=n;ls.forEach((b,k)=>b.setAttribute("aria-pressed",[10,20,30][k]===len))}));
+}
+function makeRound(){
+  const fixed=shuffle(BANK.filter(q=>units.has(q.u)));
+  const gens=[...units].flatMap(u=>GEN_BY_UNIT[u]||[]);
+  let qs=[];
+  const genShare=gens.length?Math.round(len*(gens.length/(gens.length+fixed.length/2))*0.5):0;
+  for(let k=0;k<genShare;k++)qs.push(GEN[gens[k%gens.length]]());
+  qs=qs.concat(fixed.slice(0,len-qs.length));
+  while(qs.length<len&&gens.length)qs.push(GEN[pick(gens)]());
+  return shuffle(qs).slice(0,len);
+}
+function start(){
+  round=makeRound();i=0;score=0;results=[];
+  $("setup").classList.add("hidden");$("done").classList.add("hidden");$("quiz").classList.remove("hidden");show();
+}
+function show(){
+  const q=round[i];
+  $("qCount").textContent=`Question ${i+1} of ${round.length}`;$("qScore").textContent=`Correct: ${score}`;
+  $("bar").style.width=(i/round.length*100)+"%";
+  $("qUnit").textContent=UNIT_NAMES[q.u];$("qStem").textContent=q.stem;
+  const c=$("qCode");if(q.code){c.textContent=q.code;c.classList.remove("hidden")}else c.classList.add("hidden");
+  const o=$("qOpts");o.innerHTML="";
+  q.opts.forEach((t,k)=>{const b=document.createElement("button");b.className="opt";
+    b.innerHTML=`<span class="l">${"ABCD"[k]}</span><span></span>`;b.lastChild.textContent=t;b.onclick=()=>answer(k);o.appendChild(b)});
+  $("qFb").innerHTML="";$("nextBtn").classList.add("hidden");
+}
+function answer(k){
+  const q=round[i],ok=k===q.a,btns=[...$("qOpts").children];
+  btns.forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("correct");else if(j===k)b.classList.add("wrong")});
+  if(ok)score++;results.push({u:q.u,topic:q.topic,ok});
+  const fb=document.createElement("div");fb.className="fb "+(ok?"good":"bad");
+  fb.innerHTML=`<b>${ok?"Correct!":"Not quite. The answer is "+"ABCD"[q.a]+"."}</b><span></span>`;fb.lastChild.textContent=q.why;
+  $("qFb").appendChild(fb);$("qScore").textContent=`Correct: ${score}`;
+  const n=$("nextBtn");n.textContent=i===round.length-1?"See results":"Next";n.classList.remove("hidden");n.focus();
+}
+function next(){i++;if(i<round.length)show();else finish()}
+function finish(){
+  $("quiz").classList.add("hidden");$("done").classList.remove("hidden");
+  const pct=Math.round(score/round.length*100);
+  $("finalPct").textContent=pct+"%";$("finalLine").textContent=`${score} of ${round.length} correct`;
+  const tb=$("unitRows");tb.innerHTML="";
+  [1,2,3,4].forEach(u=>{const r=results.filter(x=>x.u===u);if(!r.length)return;const c=r.filter(x=>x.ok).length;
+    const tr=document.createElement("tr");tr.innerHTML=`<td>${UNIT_NAMES[u]}</td><td>${c} / ${r.length}</td><td><div class="bar"><div style="width:${c/r.length*100}%"></div></div></td>`;tb.appendChild(tr)});
+  const miss=[...new Set(results.filter(x=>!x.ok).map(x=>`Unit ${x.u}: ${x.topic}`))].sort();
+  $("missWrap").innerHTML=miss.length?`<p class="label" style="margin:8px 0 0">Review these topics in the study guide</p><ul class="miss">${miss.map(m=>`<li>${m}</li>`).join("")}</ul>`
+    :`<p class="label" style="margin:8px 0 0">No misses. Nice work!</p>`;
+  $("copyMsg").textContent="";$("reportBox").classList.add("hidden");
+}
+function report(){
+  const lines=["CT Semester Exam Review","Completed: "+new Date().toLocaleString("en-US"),
+    `Score: ${score}/${round.length} (${Math.round(score/round.length*100)}%)`];
+  [1,2,3,4].forEach(u=>{const r=results.filter(x=>x.u===u);if(r.length)lines.push(`${UNIT_NAMES[u]}: ${r.filter(x=>x.ok).length}/${r.length}`)});
+  const miss=[...new Set(results.filter(x=>!x.ok).map(x=>`Unit ${x.u}: ${x.topic}`))].sort();
+  lines.push("Topics to review: "+(miss.length?miss.join("; "):"none"));
+  return lines.join("\n");
+}
+async function copy(){
+  const t=report();
+  try{await navigator.clipboard.writeText(t);$("copyMsg").textContent="Copied! Paste it into Schoology."}
+  catch(e){const b=$("reportBox");b.value=t;b.classList.remove("hidden");b.select();$("copyMsg").textContent="Select the text below and copy it."}
+}
+$("startBtn").onclick=start;$("nextBtn").onclick=next;$("copyBtn").onclick=copy;
+$("againBtn").onclick=()=>{$("done").classList.add("hidden");$("setup").classList.remove("hidden")};
+buildSetup();
+</script>
+</body>
+</html>
